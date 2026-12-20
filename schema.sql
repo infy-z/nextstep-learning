@@ -28,6 +28,11 @@ create table if not exists public.notices (
   id bigint generated always as identity primary key,
   title text not null, body text, created_at timestamptz default now()
 );
+-- Extra content sections Md asked for (safe to re-run)
+alter table public.resources drop constraint if exists resources_type_check;
+alter table public.resources add constraint resources_type_check
+  check (type in ('book','notes','extra_notes','test','extra_paper','previous_test','video'));
+
 alter table public.profiles enable row level security;
 alter table public.resources enable row level security;
 alter table public.progress enable row level security;

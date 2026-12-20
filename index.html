@@ -13,20 +13,23 @@
 <button onclick="verify()">Sign in</button><p id="msg"></p></div>
 <div id="app" style="display:none">
 <div class="card"><div class="banner" id="banner">Welcome to NextStep Learning!</div>
-<h2 id="who"></h2><div class="grid" id="classes"></div></div>
+<h2 id="who"></h2><button onclick="signOut()">Sign out</button><div class="grid" id="classes"></div></div>
 <div class="card"><h3>Content</h3><div id="content">Select your class above.</div></div>
 <div class="card" id="teacher" style="display:none"><h3>Teacher Dashboard</h3>
 <input id="btext" placeholder="Banner text for students"><button onclick="setBanner()">Update banner</button>
 <h4>Publish content</h4><input id="rclass" type="number" min="6" max="12" placeholder="Class">
 <input id="rsubject" placeholder="Subject"><input id="rtitle" placeholder="Title">
-<select id="rtype"><option>notes</option><option>book</option><option>test</option><option>video</option></select>
+<select id="rtype"><option value="notes">Notes</option><option value="extra_notes">Extra notes</option><option value="book">Book</option><option value="test">Test</option><option value="extra_paper">Extra paper</option><option value="previous_test">Previous test PDF</option><option value="video">Video / Live</option></select>
 <input id="rurl" placeholder="PDF / YouTube link"><button onclick="publish()">Publish for students</button></div>
 </div>
 <script>
 const sb=supabase.createClient(NEXTSTEP_CONFIG.supabaseUrl,NEXTSTEP_CONFIG.supabaseAnonKey);
 let me=null,profile=null;
-async function sendCode(){const e=email.value;const{error}=await sb.auth.signInWithOtp({email:e});msg.textContent=error?error.message:'Code sent to '+e;}
-async function verify(){const{data,error}=await sb.auth.verifyOtp({email:email.value,token:code.value,type:'email'});if(error){msg.textContent=error.message;return;}init();}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>{try{const x=new URL(u);return x.protocol==='https:'?x.href:null;}catch{return null;}};
+async function sendCode(){const e=email.value.trim().toLowerCase();if(!e){msg.textContent='Enter your Gmail ID first.';return;}const{error}=await sb.auth.signInWithOtp({email:e});msg.textContent=error?error.message:'Code sent to '+e+' — check inbox/spam.';}
+async function verify(){const{error}=await sb.auth.verifyOtp({email:email.value.trim().toLowerCase(),token:code.value.trim(),type:'email'});if(error){msg.textContent=error.message;return;}init();}
+async function signOut(){await sb.auth.signOut();location.reload();}
 async function init(){const{data}=await sb.auth.getUser();me=data.user;if(!me)return;
 let{data:p}=await sb.from('profiles').select('*').eq('id',me.id).single();
 if(!p){await sb.from('profiles').insert({id:me.id,email:me.email,role:'student'});p={role:'student',email:me.email};}
@@ -37,8 +40,8 @@ classes.innerHTML=[6,7,8,9,10,11,12].map(c=>`<div class="tile" onclick="loadClas
 const{data:n}=await sb.from('notices').select('*').order('created_at',{ascending:false}).limit(1);
 if(n&&n[0])banner.textContent=n[0].title;}
 async function loadClass(c){const{data}=await sb.from('resources').select('*').eq('class',c).order('created_at',{ascending:false});
-content.innerHTML=data&&data.length?data.map(r=>`<p><b>${r.subject}</b> · ${r.type} · <a href="${r.url}" target="_blank">${r.title}</a></p>`).join(''):'No content published yet for Class '+c+'. NCERT books and notes will appear here.';}
-async function setBanner(){await sb.from('notices').insert({title:btext.value});banner.textContent=btext.value;alert('Banner updated for all students');}
-async function publish(){const{error}=await sb.from('resources').insert({class:+rclass.value,subject:rsubject.value,title:rtitle.value,type:rtype.value,url:rurl.value});alert(error?error.message:'Published — students can see it now');}
+content.innerHTML=data&&data.length?data.map(r=>{const u=safeUrl(r.url);return `<p><b>${esc(r.subject)}</b> · ${esc(r.type)} · ${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(r.title)}</a>`:esc(r.title)}</p>`;}).join(''):'No content published yet for Class '+c+'. NCERT books and notes will appear here.';}
+async function setBanner(){const t=btext.value.trim();if(!t)return alert('Write banner text first');const{error}=await sb.from('notices').insert({title:t});if(error)return alert(error.message);banner.textContent=t;alert('Banner updated for all students');}
+async function publish(){const u=safeUrl(rurl.value.trim());if(!u)return alert('Paste a valid https:// PDF or YouTube link');const{error}=await sb.from('resources').insert({class:+rclass.value,subject:rsubject.value.trim(),title:rtitle.value.trim(),type:rtype.value,url:u});alert(error?error.message:'Published — students can see it now');}
 init();
 </script></body></html>
