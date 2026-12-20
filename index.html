@@ -44,4 +44,9 @@ content.innerHTML=data&&data.length?data.map(r=>{const u=safeUrl(r.url);return `
 async function setBanner(){const t=btext.value.trim();if(!t)return alert('Write banner text first');const{error}=await sb.from('notices').insert({title:t});if(error)return alert(error.message);banner.textContent=t;alert('Banner updated for all students');}
 async function publish(){const u=safeUrl(rurl.value.trim());if(!u)return alert('Paste a valid https:// PDF or YouTube link');const{error}=await sb.from('resources').insert({class:+rclass.value,subject:rsubject.value.trim(),title:rtitle.value.trim(),type:rtype.value,url:u});alert(error?error.message:'Published — students can see it now');}
 init();
+</script><div class="card"><h3>Daily Practice & MCQ Test</h3><div id="mcq"></div><button onclick="checkMcq()">Check answers</button><p id="score"></p></div>
+<script>
+const Q=[["What is 15% of 200?",["20","30","40"],1],["Water chemical formula?",["CO2","H2O","O2"],1],["Capital of India?",["Mumbai","Kolkata","New Delhi"],2],["Square root of 144?",["12","14","16"],0],["Which planet is Red Planet?",["Venus","Mars","Jupiter"],1]];
+mcq.innerHTML=Q.map((q,i)=>`<p><b>Q${i+1}. ${q[0]}</b><br>`+q[1].map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}"> ${o}</label><br>`).join('')+'</p>').join('');
+function checkMcq(){let sc=0;Q.forEach((q,i)=>{const a=document.querySelector(`input[name=q${i}]:checked`);if(a&&+a.value===q[2])sc++;});score.textContent=`Your score: ${sc}/${Q.length}`;}
 </script></body></html>
