@@ -19,7 +19,10 @@
 async function saveProfile(){const{error}=await sb.from('profiles').update({name:pname.value,class:+pclass.value,school:pschool.value}).eq('id',me.id);if(error)alert(error.message);else{profileForm.style.display='none';alert('Profile saved');}}
 </script><div class="card"><div class="banner" id="banner">Welcome to NextStep Learning!</div>
 <h2 id="who"></h2><button onclick="signOut()">Sign out</button><div class="grid" id="classes"></div></div>
-<div class="card"><h3>Content</h3><div id="content">Select your class above.</div></div>
+<div class="card"><h3>My Class</h3><p id="myclass"></p><button onclick="promote()">I passed — move me to next class</button></div>
+<script>
+async function promote(){if(!profile.class){alert('Fill your profile first');return;}if(profile.class>=12){alert('Class 12 is the final class');return;}const nc=profile.class+1;const{error}=await sb.from('profiles').update({class:nc}).eq('id',me.id);if(error)alert(error.message);else{profile.class=nc;myclass.textContent='Class '+nc;alert('Congratulations! You are now in Class '+nc);}}
+</script><div class="card"><h3>Content</h3><div id="content">Select your class above.</div></div>
 <div class="card" id="teacher" style="display:none"><h3>Teacher Dashboard</h3>
 <input id="btext" placeholder="Banner text for students"><button onclick="setBanner()">Update banner</button>
 <h4>Publish content</h4><input id="rclass" type="number" min="6" max="12" placeholder="Class">
@@ -40,7 +43,7 @@ async function init(){const{data}=await sb.auth.getUser();me=data.user;if(!me)re
 let{data:p}=await sb.from('profiles').select('*').eq('id',me.id).single();
 if(!p){await sb.from('profiles').insert({id:me.id,email:me.email,role:'student'});p={role:'student',email:me.email};}
 profile=p;auth.style.display='none';app.style.display='block';
-who.textContent=(p.role==='teacher'?'Teacher Dashboard — ':'Welcome — ')+me.email;
+myclass.textContent=p.class?('Class '+p.class):'Class not set'; who.textContent=(p.role==='teacher'?'Teacher Dashboard — ':'Welcome — ')+me.email;
 if(p.role==='teacher')teacher.style.display='block'; if(!p.name||!p.class||!p.school)profileForm.style.display='block';
 classes.innerHTML=[6,7,8,9,10,11,12].map(c=>`<div class="tile" onclick="loadClass(${c})">Class ${c}</div>`).join('');
 const{data:n}=await sb.from('notices').select('*').order('created_at',{ascending:false}).limit(1);
