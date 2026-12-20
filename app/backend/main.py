@@ -30,7 +30,7 @@ ORIGINS = [o.strip() for o in os.environ.get(
     "https://nextstep-learning-7xz.pages.dev,http://localhost:5173,"
     "http://127.0.0.1:5173").split(",") if o.strip()]
 
-app = FastAPI(title="NextStep Learning API", version="0.8.0")
+app = FastAPI(title="NextStep Learning API", version="0.8.1")
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINS,
                    allow_methods=["*"], allow_headers=["*"])
 
@@ -156,7 +156,7 @@ def prepare(rows: list) -> list:
 # ---------- public / structure ----------
 @app.get("/health")
 def health():
-    return {"ok": True, "app": "nextstep-learning", "version": "0.8.0"}
+    return {"ok": True, "app": "nextstep-learning", "version": "0.8.1"}
 
 
 @app.get("/api/categories")
@@ -277,7 +277,7 @@ async def publish(body: PublishIn,
     return {"ok": True, "item": rows[0] if rows else None}
 
 
-# ---------- Progress + Fees v0.8.0 (RLS decides: own progress,
+# ---------- Progress + Fees v0.8.1 (RLS decides: own progress,
 # student sees only fees linked to their Gmail, teacher manages fees) ----------
 class ProgressIn(BaseModel):
     class_: int = Field(..., alias="class", ge=6, le=12)

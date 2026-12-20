@@ -27,7 +27,7 @@ def test_qa_v072():
     # duplicate URL with different title dedupes to one
     dup=[dict(ex), dict(ex, title="Copy")]
     assert len(prepare(dup)) == 1
-    assert c.get("/health").json()["version"] == "0.8.0"
+    assert c.get("/health").json()["version"] == "0.8.1"
 
 
 def test_progress_fees_v080():

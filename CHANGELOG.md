@@ -1,4 +1,9 @@
 # Changelog
+## v0.8.1 - 2026-12-21
+- **Login fix**: Supabase project sends an 8-digit email OTP (OTP length is a Supabase Auth setting, 6-10 digits), but v0.7.2 QA validation only accepted exactly 6 digits, so admin/students could not sign in. Login now accepts 6-10 digit codes (spaces/hyphens stripped) and passes the exact code to Supabase verifyOtp
+- Teacher detection hardened: role check is case/space-insensitive and admin zahidmd248@gmail.com always sees teacher dashboard; profile form no longer blocks teacher
+- To make codes 6 digits again (optional): Supabase Dashboard > Authentication > Providers > Email > Email OTP length = 6; app works either way
+- Android package / APK: PWA installable from live link; regenerate PWABuilder package from live URL for Play Store later
 ## v0.8.0 - 2026-12-21
 - **Real Progress**: chapter list per subject/book for the student's class (from NCERT book PDFs), tick chapter done, overall + per-subject progress bars with %, saved in Supabase `progress` table (own-row RLS, teacher can read all)
 - **Real Fees**: student sees only their own fee status (Paid/Due, amount, month) linked by Gmail via new `fees.student_email` + RLS policy; teacher manages all fees in-app (add record, edit amount, mark paid, delete) with Adil November / Samar November / Asif October (via Adil) placeholders, amounts left blank/editable, never invented

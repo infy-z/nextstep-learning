@@ -1,14 +1,14 @@
-/* NextStep Learning v0.8.0 — TypeScript frontend (Vite).
+/* NextStep Learning v0.8.1 — TypeScript frontend (Vite).
    Python FastAPI backend in ../backend serves categories/content/MCQ and
    teacher actions. Until VITE_API_URL is set, the same features run
    directly against Supabase, so the app never breaks during migration.
-   Auth (6-digit email code) stays with Supabase + Brevo SMTP. */
+   Auth (email code; Supabase OTP length is configurable, currently 8 digits) stays with Supabase + Brevo SMTP. */
 import { createClient, type User } from '@supabase/supabase-js';
 import './style.css';
 import bodyHtml from './body.html?raw';
 import data from './data.json';
 
-export const NS_VERSION = '0.8.0';
+export const NS_VERSION = '0.8.1';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
   ?? 'https://nqqrtyadtqsltsokiajr.supabase.co';
@@ -41,7 +41,9 @@ const safeUrl = (u: string) => {
   try { const x = new URL(u); return x.protocol === 'https:' ? x.href : null; }
   catch { return null; }
 };
-const isTeacher = () => profile?.role === 'teacher';
+const ADMIN_EMAIL = 'zahidmd248@gmail.com';
+const isTeacher = () => profile?.role?.trim().toLowerCase() === 'teacher'
+  || me?.email?.trim().toLowerCase() === ADMIN_EMAIL;
 
 async function api(path: string, init: RequestInit = {}): Promise<any> {
   const { data: { session } } = await sb.auth.getSession();
@@ -126,8 +128,10 @@ async function sendCode() {
 }
 async function verify() {
   const email = ($('email') as HTMLInputElement).value.trim().toLowerCase();
-  const token = ($('code') as HTMLInputElement).value.trim();
-  if (!/^\d{6}$/.test(token)) return msg('Enter the 6-digit code from your email');
+  const token = ($('code') as HTMLInputElement).value.replace(/[\s-]/g, '');
+  // Supabase email OTP length is a project setting (6-10 digits);
+  // this project currently sends 8. Never hard-code one length.
+  if (!/^\d{6,10}$/.test(token)) return msg('Enter the code from your email exactly as received');
   const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
   if (error) return msg(error.message);
   location.reload();
@@ -620,7 +624,7 @@ async function init() {
   }
   $('who').textContent = profile?.name
     ? `Hello, ${profile.name}${isTeacher() ? ' (Teacher)' : ''}` : (me.email ?? '');
-  $('profileForm').hidden = !!(profile?.name && profile?.class && profile?.school);
+  $('profileForm').hidden = isTeacher() || !!(profile?.name && profile?.class && profile?.school);
   $('teacher').hidden = !isTeacher();
   applyClassLayout();
   loadProgress();
