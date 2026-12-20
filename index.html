@@ -78,9 +78,9 @@ profile=p;auth.style.display='none';app.style.display='block';
 myclass.textContent=p.class?('Class '+p.class):'Class not set'; who.textContent=(p.role==='teacher'?'Teacher Dashboard — ':'Welcome — ')+me.email;
 if(p.role==='teacher')teacher.style.display='block'; if(!p.name||!p.class||!p.school)profileForm.style.display='block';
 classes.innerHTML=[6,7,8,9,10,11,12].map(c=>`<div class="tile" onclick="loadClass(${c})">Class ${c}</div>`).join('');
-const{data:n}=await sb.from('notices').select('*').order('created_at',{ascending:false}).limit(1);
+const{data:n}=await sb.from('notices').select('*').order('subject').order('type').order('title').limit(1);
 if(n&&n[0])banner.textContent=n[0].title;}
-async function loadClass(c){const{data}=await sb.from('resources').select('*').eq('class',c).order('created_at',{ascending:false});
+async function loadClass(c){const{data}=await sb.from('resources').select('*').eq('class',c).order('subject').order('type').order('title');
 content.innerHTML=data&&data.length?data.map(r=>{const u=safeUrl(r.url);return `<p><b>${esc(r.subject)}</b> · ${esc(r.type)} · ${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(r.title)}</a>`:esc(r.title)}</p>`;}).join(''):'No content published yet for Class '+c+'. NCERT books and notes will appear here.';}
 async function setBanner(){const t=btext.value.trim();if(!t)return alert('Write banner text first');const{error}=await sb.from('notices').insert({title:t});if(error)return alert(error.message);banner.textContent=t;alert('Banner updated for all students');}
 async function publish(){const u=safeUrl(rurl.value.trim());if(!u)return alert('Paste a valid https:// PDF or YouTube link');const{error}=await sb.from('resources').insert({class:+rclass.value,subject:rsubject.value.trim(),title:rtitle.value.trim(),type:rtype.value,url:u});alert(error?error.message:'Published — students can see it now');}
