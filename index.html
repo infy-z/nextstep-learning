@@ -3,7 +3,7 @@
 <title>NextStep Learning</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<style>body{font-family:system-ui;margin:0;background:#fff8ec;color:#14213d}header{background:linear-gradient(135deg,#0f9d58,#1a73e8);color:#fff;padding:20px}.card{background:#fff;border-radius:16px;padding:16px;margin:14px;box-shadow:0 4px 18px #0001}button{background:#0f9d58;color:#fff;border:0;padding:12px 18px;border-radius:12px;font-weight:700}input,select{padding:12px;border-radius:10px;border:1px solid #ccc;width:100%;margin:6px 0;box-sizing:border-box}.banner{background:#ffe082;padding:14px;border-radius:14px;font-weight:700}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.tile{background:#e8f5e9;padding:18px;border-radius:14px;text-align:center;font-weight:800}</style></head>
+<style>body{font-family:system-ui;margin:0;background:#fff8ec;color:#14213d}header{background:linear-gradient(135deg,#0f9d58,#1a73e8);color:#fff;padding:20px}.card{background:#fff;border-radius:16px;padding:16px;margin:14px;box-shadow:0 4px 18px #0001}button{background:#0f9d58;color:#fff;border:0;padding:12px 18px;border-radius:12px;font-weight:700}input,select{padding:12px;border-radius:10px;border:1px solid #ccc;width:100%;margin:6px 0;box-sizing:border-box}.banner{background:#ffe082;padding:14px;border-radius:14px;font-weight:700}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.tile{background:#e8f5e9;padding:18px;border-radius:14px;text-align:center;font-weight:800}</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#6c3df4"></head>
 <body><header><h1>NextStep Learning</h1><p>CBSE Classes 6–12 · Books · Notes · Tests · Progress</p></header>
 <div id="auth" class="card"><h2>Sign in to continue</h2>
 <p>Students and teacher use the same login page.</p>
@@ -58,4 +58,5 @@ init();
 const Q=[["What is 15% of 200?",["20","30","40"],1],["Water chemical formula?",["CO2","H2O","O2"],1],["Capital of India?",["Mumbai","Kolkata","New Delhi"],2],["Square root of 144?",["12","14","16"],0],["Which planet is Red Planet?",["Venus","Mars","Jupiter"],1]];
 mcq.innerHTML=Q.map((q,i)=>`<p><b>Q${i+1}. ${q[0]}</b><br>`+q[1].map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}"> ${o}</label><br>`).join('')+'</p>').join('');
 function checkMcq(){let sc=0;Q.forEach((q,i)=>{const a=document.querySelector(`input[name=q${i}]:checked`);if(a&&+a.value===q[2])sc++;});score.textContent=`Your score: ${sc}/${Q.length}`;}
-</script></body></html>
+</script><button id="installBtn" style="display:none">Install NextStep Learning App</button>
+<script>let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;installBtn.style.display='block';});installBtn.onclick=()=>dp&&dp.prompt();</script></body></html>
