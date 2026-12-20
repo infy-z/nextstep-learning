@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NextStep Learning</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>body{font-family:system-ui;margin:0;background:#fff8ec;color:#14213d}header{background:linear-gradient(135deg,#0f9d58,#1a73e8);color:#fff;padding:20px}.card{background:#fff;border-radius:16px;padding:16px;margin:14px;box-shadow:0 4px 18px #0001}button{background:#0f9d58;color:#fff;border:0;padding:12px 18px;border-radius:12px;font-weight:700}input,select{padding:12px;border-radius:10px;border:1px solid #ccc;width:100%;margin:6px 0;box-sizing:border-box}.banner{background:#ffe082;padding:14px;border-radius:14px;font-weight:700}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.tile{background:#e8f5e9;padding:18px;border-radius:14px;text-align:center;font-weight:800}</style></head>
+<body><header><h1>NextStep Learning</h1><p>CBSE Classes 6–12 · Books · Notes · Tests · Progress</p></header>
+<div id="auth" class="card"><h2>Sign in to continue</h2>
+<p>Students and teacher use the same login page.</p>
+<input id="email" type="email" placeholder="Your Gmail ID">
+<button onclick="sendCode()">Send sign-in code</button>
+<input id="code" placeholder="Enter code from email">
+<button onclick="verify()">Sign in</button><p id="msg"></p></div>
+<div id="app" style="display:none">
+<div class="card"><div class="banner" id="banner">Welcome to NextStep Learning!</div>
+<h2 id="who"></h2><div class="grid" id="classes"></div></div>
+<div class="card"><h3>Content</h3><div id="content">Select your class above.</div></div>
+<div class="card" id="teacher" style="display:none"><h3>Teacher Dashboard</h3>
+<input id="btext" placeholder="Banner text for students"><button onclick="setBanner()">Update banner</button>
+<h4>Publish content</h4><input id="rclass" type="number" min="6" max="12" placeholder="Class">
+<input id="rsubject" placeholder="Subject"><input id="rtitle" placeholder="Title">
+<select id="rtype"><option>notes</option><option>book</option><option>test</option><option>video</option></select>
+<input id="rurl" placeholder="PDF / YouTube link"><button onclick="publish()">Publish for students</button></div>
+</div>
+<script>
+const sb=supabase.createClient(NEXTSTEP_CONFIG.supabaseUrl,NEXTSTEP_CONFIG.supabaseAnonKey);
+let me=null,profile=null;
+async function sendCode(){const e=email.value;const{error}=await sb.auth.signInWithOtp({email:e});msg.textContent=error?error.message:'Code sent to '+e;}
+async function verify(){const{data,error}=await sb.auth.verifyOtp({email:email.value,token:code.value,type:'email'});if(error){msg.textContent=error.message;return;}init();}
+async function init(){const{data}=await sb.auth.getUser();me=data.user;if(!me)return;
+let{data:p}=await sb.from('profiles').select('*').eq('id',me.id).single();
+if(!p){await sb.from('profiles').insert({id:me.id,email:me.email,role:'student'});p={role:'student',email:me.email};}
+profile=p;auth.style.display='none';app.style.display='block';
+who.textContent=(p.role==='teacher'?'Teacher Dashboard — ':'Welcome — ')+me.email;
+if(p.role==='teacher')teacher.style.display='block';
+classes.innerHTML=[6,7,8,9,10,11,12].map(c=>`<div class="tile" onclick="loadClass(${c})">Class ${c}</div>`).join('');
+const{data:n}=await sb.from('notices').select('*').order('created_at',{ascending:false}).limit(1);
+if(n&&n[0])banner.textContent=n[0].title;}
+async function loadClass(c){const{data}=await sb.from('resources').select('*').eq('class',c).order('created_at',{ascending:false});
+content.innerHTML=data&&data.length?data.map(r=>`<p><b>${r.subject}</b> · ${r.type} · <a href="${r.url}" target="_blank">${r.title}</a></p>`).join(''):'No content published yet for Class '+c+'. NCERT books and notes will appear here.';}
+async function setBanner(){await sb.from('notices').insert({title:btext.value});banner.textContent=btext.value;alert('Banner updated for all students');}
+async function publish(){const{error}=await sb.from('resources').insert({class:+rclass.value,subject:rsubject.value,title:rtitle.value,type:rtype.value,url:rurl.value});alert(error?error.message:'Published — students can see it now');}
+init();
+</script></body></html>

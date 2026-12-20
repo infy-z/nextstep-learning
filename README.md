@@ -7,3 +7,5 @@ tracking, fee reminders. YouTube/live classes planned.
 
 Stack: public web app (PWA) + Supabase (Postgres, Google auth, PDF storage).
 Private repository. Every update ships as a versioned release.
+
+Teacher/owner login email: zahidmd248@gmail.com (same login page as students; role=teacher opens dashboard).
