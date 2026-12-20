@@ -21,6 +21,7 @@
 <input id="rsubject" placeholder="Subject"><input id="rtitle" placeholder="Title">
 <select id="rtype"><option value="notes">Notes</option><option value="extra_notes">Extra notes</option><option value="book">Book</option><option value="test">Test</option><option value="extra_paper">Extra paper</option><option value="previous_test">Previous test PDF</option><option value="video">Video / Live</option></select>
 <input id="rurl" placeholder="PDF / YouTube link"><button onclick="publish()">Publish for students</button></div>
+<div class="card"><h3>Daily Practice & MCQ Test</h3><div id="mcq"></div><button onclick="checkMcq()">Check answers</button><p id="score"></p></div>
 </div>
 <script>
 const sb=supabase.createClient(NEXTSTEP_CONFIG.supabaseUrl,NEXTSTEP_CONFIG.supabaseAnonKey);
@@ -44,7 +45,7 @@ content.innerHTML=data&&data.length?data.map(r=>{const u=safeUrl(r.url);return `
 async function setBanner(){const t=btext.value.trim();if(!t)return alert('Write banner text first');const{error}=await sb.from('notices').insert({title:t});if(error)return alert(error.message);banner.textContent=t;alert('Banner updated for all students');}
 async function publish(){const u=safeUrl(rurl.value.trim());if(!u)return alert('Paste a valid https:// PDF or YouTube link');const{error}=await sb.from('resources').insert({class:+rclass.value,subject:rsubject.value.trim(),title:rtitle.value.trim(),type:rtype.value,url:u});alert(error?error.message:'Published — students can see it now');}
 init();
-</script><div class="card"><h3>Daily Practice & MCQ Test</h3><div id="mcq"></div><button onclick="checkMcq()">Check answers</button><p id="score"></p></div>
+</script>
 <script>
 const Q=[["What is 15% of 200?",["20","30","40"],1],["Water chemical formula?",["CO2","H2O","O2"],1],["Capital of India?",["Mumbai","Kolkata","New Delhi"],2],["Square root of 144?",["12","14","16"],0],["Which planet is Red Planet?",["Venus","Mars","Jupiter"],1]];
 mcq.innerHTML=Q.map((q,i)=>`<p><b>Q${i+1}. ${q[0]}</b><br>`+q[1].map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}"> ${o}</label><br>`).join('')+'</p>').join('');
