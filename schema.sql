@@ -1,4 +1,5 @@
 -- NextStep Learning database schema (run in Supabase SQL Editor)
+-- Safe to re-run: tables use IF NOT EXISTS, policies are dropped first.
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   name text, email text, class int check (class between 6 and 12),
@@ -32,8 +33,58 @@ alter table public.resources enable row level security;
 alter table public.progress enable row level security;
 alter table public.fees enable row level security;
 alter table public.notices enable row level security;
--- Signed-in students can read content/notices; teacher manages via dashboard policies added next
-create policy "read resources" on public.resources for select to authenticated using (true);
-create policy "read notices" on public.notices for select to authenticated using (true);
-create policy "own profile" on public.profiles for all to authenticated using (auth.uid()=id) with check (auth.uid()=id);
-create policy "own progress" on public.progress for all to authenticated using (auth.uid()=student_id) with check (auth.uid()=student_id);
+
+-- Teacher check without RLS recursion on profiles
+create or replace function public.is_teacher()
+returns boolean language sql security definer set search_path = public stable as
+$$ select exists (select 1 from public.profiles where id = auth.uid() and role = 'teacher') $$;
+
+-- A student must never promote themselves: they may edit name/class only.
+revoke update on public.profiles from authenticated;
+grant update (name, class) on public.profiles to authenticated;
+
+drop policy if exists "read resources" on public.resources;
+drop policy if exists "teacher writes resources" on public.resources;
+drop policy if exists "read notices" on public.notices;
+drop policy if exists "teacher writes notices" on public.notices;
+drop policy if exists "own profile" on public.profiles;
+drop policy if exists "read own or teacher profile" on public.profiles;
+drop policy if exists "create own student profile" on public.profiles;
+drop policy if exists "update own profile" on public.profiles;
+drop policy if exists "own progress" on public.progress;
+drop policy if exists "teacher reads progress" on public.progress;
+drop policy if exists "teacher only fees" on public.fees;
+
+-- Content: signed-in students read, only the teacher publishes
+create policy "read resources" on public.resources
+  for select to authenticated using (true);
+create policy "teacher writes resources" on public.resources
+  for all to authenticated using (public.is_teacher()) with check (public.is_teacher());
+create policy "read notices" on public.notices
+  for select to authenticated using (true);
+create policy "teacher writes notices" on public.notices
+  for all to authenticated using (public.is_teacher()) with check (public.is_teacher());
+
+-- Profiles: own row only (teacher can see all); new profiles are students
+create policy "read own or teacher profile" on public.profiles
+  for select to authenticated using (auth.uid() = id or public.is_teacher());
+create policy "create own student profile" on public.profiles
+  for insert to authenticated with check (auth.uid() = id and role = 'student');
+create policy "update own profile" on public.profiles
+  for update to authenticated using (auth.uid() = id) with check (auth.uid() = id);
+
+-- Progress: students own theirs, teacher can read all
+create policy "own progress" on public.progress
+  for all to authenticated using (auth.uid() = student_id) with check (auth.uid() = student_id);
+create policy "teacher reads progress" on public.progress
+  for select to authenticated using (public.is_teacher());
+
+-- Fees: teacher only for now (students get reminders, not this table)
+create policy "teacher only fees" on public.fees
+  for all to authenticated using (public.is_teacher()) with check (public.is_teacher());
+
+-- After running this once: sign in as Md, then in the SQL editor promote
+-- that one account by its auth id (never by the profile email column,
+-- which a student could copy):
+-- update public.profiles set role = 'teacher'
+-- where id = (select id from auth.users where email = 'YOUR_EMAIL');
