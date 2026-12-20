@@ -1,4 +1,11 @@
 # Changelog
+## v0.5.0 - 2026-12-21
+- Ruthless UI rebuild: 11 stacked style blocks replaced by ONE dark design system (no !important wars, no hover-jump, no rainbow category tiles)
+- Aligned grids: class tiles 3-col mobile / 7-col desktop, categories 2/5, subcategories 2/4, equal-height tiles, split login, fixed 4-column bottom nav with safe-area, MCQ option cards with correct/wrong states
+- Md correction: returning student with saved class sees ONLY their class chip + categories — no class tiles; tiles only first-time/no class or via Change class (choice saved to profile); teacher keeps all class tiles
+- Content links fixed: 788 NCERT PDFs stored as subject "NCERT Book" / title "Ch 01:" now display grouped by real subject + book (85 book codes mapped) with Chapter N titles, deduped by URL, chapters sorted; PDF/type pills; live search inside content
+- Signed-out is login-only via CSS (interval hack removed); duplicate installApp removed (real install prompt works); move-to-next-class card removed; PDF watermark includes student email
+- Android package: PWA installable from live link; PWABuilder Play package generated earlier for Play Store later
 ## v0.4.4 - 2026-12-21
 - APK category flow wired: class tile -> category -> subcategory tile -> filtered content from Supabase
 - Fixed category tiles passing undefined `c`; subcategory tiles now clickable (91 subcategories + Handwritten Notes)
