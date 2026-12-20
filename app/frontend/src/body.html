@@ -101,6 +101,7 @@
             <option value="test">Test</option>
             <option value="extra_paper">Extra paper</option>
             <option value="previous_test">Previous test PDF</option>
+            <option value="handwritten">Handwritten notes</option>
             <option value="video">Video / Live</option>
           </select>
         </label>
@@ -116,6 +117,14 @@
       <p id="score" role="status"></p>
     </section>
 
+    <section class="card" id="progressCard">
+      <div class="card-head"><h2>Progress</h2></div>
+      <p class="muted">Attempt the Daily Practice &amp; MCQ test above and open your class categories to study chapter by chapter. Chapter completion tracking is coming next.</p>
+    </section>
+    <section class="card" id="feesCard">
+      <div class="card-head"><h2>Fees</h2></div>
+      <p class="muted">Fee reminders are sent by your teacher. If a fee is due, please clear it with Md sir directly.</p>
+    </section>
     <button type="button" id="installBtn" hidden>Install NextStep Learning App</button>
   </main>
 </div>
@@ -123,9 +132,9 @@
 <nav id="bottomNav" class="signed-in-only" aria-label="Main">
   <div class="nav-inner">
     <button type="button" aria-current="page" data-action="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Home</span></button>
-    <button type="button" data-action="scroll" data-target="contentCard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg><span>Progress</span></button>
-    <button type="button" data-action="scroll" data-target="mcqCard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg><span>Fees</span></button>
-    <button type="button" data-action="scroll" data-target="teacher"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>Dashboard</span></button>
+    <button type="button" data-action="scroll" data-target="progressCard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg><span>Progress</span></button>
+    <button type="button" data-action="scroll" data-target="feesCard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg><span>Fees</span></button>
+    <button type="button" data-action="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>Dashboard</span></button>
   </div>
 </nav>
 

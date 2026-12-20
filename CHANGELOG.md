@@ -1,4 +1,10 @@
 # Changelog
+## v0.7.2 - 2026-12-21
+- QA test pass (design skills + APK-REVERSE.md): fixed class tiles missing colours/selected state, content accordion + MCQ markup not matching design system, NCERT Exemplar filter swallowed by Books/Solution, duplicate-URL dedupe, login email/6-digit validation + Enter key + resend cooldown, API-down fallback to Supabase, teacher publish validation + Handwritten notes type, PDF viewer Esc close, search hides empty subjects, empty-section state
+- Bottom nav fixed: Progress/Fees now open real sections (were scrolling to Content/MCQ), Dashboard opens teacher dashboard or student categories
+- PWA: manifest PNG icons 192/512 restored, service worker registered
+- Backend: publish type whitelist, version 0.7.2, QA tests added (7 passing)
+- Android package / APK: PWA installable from live link; regenerate PWABuilder package from live URL for Play Store later
 ## v0.7.1 - 2026-12-21
 - SEO: meta title/description/keywords, Open Graph, Twitter card, canonical https://nextstep-learning-7xz.pages.dev, robots.txt, sitemap.xml, JSON-LD EducationalOrganization + WebApplication in root index.html and app/frontend (public/ robots+sitemap) so Google can index the live page
 - Android package / APK: PWA installable from live link; PWABuilder Play package to regenerate after TypeScript cutover

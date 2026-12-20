@@ -30,7 +30,7 @@ ORIGINS = [o.strip() for o in os.environ.get(
     "https://nextstep-learning-7xz.pages.dev,http://localhost:5173,"
     "http://127.0.0.1:5173").split(",") if o.strip()]
 
-app = FastAPI(title="NextStep Learning API", version="0.7.0")
+app = FastAPI(title="NextStep Learning API", version="0.7.2")
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINS,
                    allow_methods=["*"], allow_headers=["*"])
 
@@ -143,7 +143,7 @@ def matches(r: dict, category: str, sub: str) -> bool:
 def prepare(rows: list) -> list:
     seen, out = set(), []
     for r in rows or []:
-        k = f"{r.get('url')}|{r.get('title')}"
+        k = str(r.get("url") or "").strip().lower()
         if k in seen or not str(r.get("url", "")).startswith("https://"):
             continue
         seen.add(k)
@@ -156,7 +156,7 @@ def prepare(rows: list) -> list:
 # ---------- public / structure ----------
 @app.get("/health")
 def health():
-    return {"ok": True, "app": "nextstep-learning", "version": "0.7.0"}
+    return {"ok": True, "app": "nextstep-learning", "version": "0.7.2"}
 
 
 @app.get("/api/categories")
@@ -258,8 +258,10 @@ class PublishIn(BaseModel):
     url: str
 
     def check_url(self):
-        if not self.url.startswith("https://"):
+        if not self.url.startswith("https://") or " " in self.url:
             raise HTTPException(400, "Link must start with https://")
+        if self.type not in TYPE_LABEL:
+            raise HTTPException(400, "Unknown content type")
 
 
 @app.post("/api/publish")
@@ -268,8 +270,8 @@ async def publish(body: PublishIn,
     body.check_url()
     token = require_token(authorization)
     rows = await sb(token, "POST", "resources",
-                    json={"class": body.class_, "subject": body.subject,
-                          "title": body.title, "type": body.type,
-                          "url": body.url},
+                    json={"class": body.class_, "subject": body.subject.strip(),
+                          "title": body.title.strip(), "type": body.type,
+                          "url": body.url.strip()},
                     headers={"Prefer": "return=representation"})
     return {"ok": True, "item": rows[0] if rows else None}

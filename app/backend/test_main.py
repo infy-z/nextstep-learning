@@ -16,3 +16,15 @@ def test_match_and_dedupe():
     rows=[{"subject":"NCERT Book","title":"Ch 01:","type":"book","url":"https://ncert.nic.in/textbook/pdf/jemh101.pdf"}]*2
     assert len(prepare(rows)) == 1
     assert matches(rows[0], "NCERT Books & Solutions", "NCERT New Books (2020-21)")
+
+def test_qa_v072():
+    # exemplar must not be swallowed by generic books/solution filters
+    ex={"subject":"Mathematics","title":"Exemplar","type":"book","url":"https://example.com/exemplar.pdf"}
+    assert matches(ex, "NCERT Books & Solutions", "NCERT Exemplar Books")
+    assert matches(ex, "NCERT Books & Solutions", "NCERT Exemplar Solution")
+    hw={"subject":"Science","title":"Handwritten Notes","type":"handwritten","url":"https://example.com/hw.pdf"}
+    assert matches(hw, "NCERT Books & Solutions", "Handwritten Notes")
+    # duplicate URL with different title dedupes to one
+    dup=[dict(ex), dict(ex, title="Copy")]
+    assert len(prepare(dup)) == 1
+    assert c.get("/health").json()["version"] == "0.7.2"

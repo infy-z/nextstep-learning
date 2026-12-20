@@ -116,6 +116,7 @@ details.subject[open]>summary::after{transform:rotate(225deg)}
 .book-head{padding:14px 16px 4px;font-size:14px;font-weight:700;color:var(--muted)}
 .link-list{list-style:none;margin:0;padding:6px 8px 10px}
 .link-row{display:flex;align-items:center;gap:10px;padding:11px 10px;min-height:48px;border-radius:var(--radius-sm);color:var(--text);transition:background-color .16s var(--ease-out)}
+button.link-btn{width:100%;background:none;border:0;font-weight:600;text-align:left}
 .link-title{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 .pill{flex:0 0 auto;font-size:12px;font-weight:700;
   border:1px solid var(--border);border-radius:999px;padding:3px 9px;color:var(--muted)}

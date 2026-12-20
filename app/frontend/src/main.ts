@@ -1,4 +1,4 @@
-/* NextStep Learning v0.7.0 — TypeScript frontend (Vite).
+/* NextStep Learning v0.7.2 — TypeScript frontend (Vite).
    Python FastAPI backend in ../backend serves categories/content/MCQ and
    teacher actions. Until VITE_API_URL is set, the same features run
    directly against Supabase, so the app never breaks during migration.
@@ -8,7 +8,7 @@ import './style.css';
 import bodyHtml from './body.html?raw';
 import data from './data.json';
 
-export const NS_VERSION = '0.7.0';
+export const NS_VERSION = '0.7.2';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
   ?? 'https://nqqrtyadtqsltsokiajr.supabase.co';
@@ -75,8 +75,8 @@ function matches(r: Item, cat: string, sub: string): boolean {
   const has = (...ws: string[]) => ws.some(w => hay.includes(w));
   if (s.includes('handwritten')) return t === 'handwritten' || hay.includes('handwritten');
   if (cat === 'NCERT Books & Solutions') {
-    if (s.includes('books')) return t === 'book';
     if (s.includes('exemplar')) return has('exemplar');
+    if (s.includes('books')) return t === 'book';
     if (s.includes('solution')) return has('solution');
     if (s.includes('notes')) return t.includes('notes') || has('notes');
     return t === 'book';
@@ -103,7 +103,7 @@ function matches(r: Item, cat: string, sub: string): boolean {
 function prepare(rows: Item[]): Item[] {
   const seen = new Set<string>(); const out: Item[] = [];
   for (const r of rows || []) {
-    const k = `${r.url}|${r.title}`;
+    const k = String(r.url || '').trim().toLowerCase();
     if (seen.has(k) || !String(r.url || '').startsWith('https://')) continue;
     seen.add(k); out.push(decorate(r));
   }
@@ -116,13 +116,18 @@ function prepare(rows: Item[]): Item[] {
 /* ---------- auth ---------- */
 async function sendCode() {
   const email = ($('email') as HTMLInputElement).value.trim().toLowerCase();
-  if (!email) return msg('Enter your Gmail ID first');
-  const { error } = await sb.auth.signInWithOtp({ email });
-  msg(error ? error.message : 'Code sent. Check your email.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg('Enter a valid Gmail ID first');
+  const btn = document.querySelector<HTMLButtonElement>('[data-action="sendCode"]');
+  if (btn) btn.disabled = true;
+  try {
+    const { error } = await sb.auth.signInWithOtp({ email });
+    msg(error ? error.message : 'Code sent. Check your email.');
+  } finally { if (btn) setTimeout(() => { btn.disabled = false; }, 30000); }
 }
 async function verify() {
   const email = ($('email') as HTMLInputElement).value.trim().toLowerCase();
   const token = ($('code') as HTMLInputElement).value.trim();
+  if (!/^\d{6}$/.test(token)) return msg('Enter the 6-digit code from your email');
   const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
   if (error) return msg(error.message);
   location.reload();
@@ -135,7 +140,7 @@ async function saveProfile() {
   const name = ($('pname') as HTMLInputElement).value.trim();
   const cls = parseInt(($('pclass') as HTMLInputElement).value, 10);
   const school = ($('pschool') as HTMLInputElement).value.trim();
-  if (!name || !(cls >= 6 && cls <= 12)) return alert('Fill name and class 6-12');
+  if (!name || !school || !(cls >= 6 && cls <= 12)) return alert('Fill name, class 6-12 and school');
   if (API) await api('/api/profile', { method: 'PUT',
     body: JSON.stringify({ name, class: cls, school }) });
   else {
@@ -147,8 +152,8 @@ async function saveProfile() {
 }
 function renderClassTiles() {
   $('classes').innerHTML = [6, 7, 8, 9, 10, 11, 12].map(c =>
-    `<button type="button" class="tile class-tile" data-class="${c}">
-       <span class="tile-num">${c}</span><span>Class ${c}</span></button>`).join('');
+    `<button type="button" class="tile c${c}${c === currentClass ? ' selected' : ''}" data-class="${c}" aria-pressed="${c === currentClass}">
+       <span class="tile-num">${c}</span><span class="tile-label">Class ${c}</span></button>`).join('');
 }
 function applyClassLayout() {
   const hasClass = !!profile?.class;
@@ -158,7 +163,8 @@ function applyClassLayout() {
   if (hasClass) $('myClassLabel').textContent = `Class ${profile!.class}`;
   currentClass = profile?.class ?? currentClass;
   $('cats').hidden = !currentClass;
-  $('contentCard').hidden = !currentClass;
+  if (!currentCat) $('contentCard').hidden = true;
+  renderClassTiles();
 }
 async function pickClass(c: number) {
   currentClass = c;
@@ -194,29 +200,31 @@ function renderRows(items: Item[], note: string | null, cat: string, sub: string
     const k = r.subject_display || 'General';
     bySubject.set(k, [...(bySubject.get(k) || []), r]);
   }
-  $('content').innerHTML =
-    `<p class="muted">Class ${currentClass} › ${esc(cat)} › ${esc(sub)}
+  const head = `<p class="crumb">Class ${currentClass} › ${esc(cat)} › ${esc(sub)}
        <button type="button" class="secondary small" data-backcat="1">← Back to sections</button></p>`
-    + (note ? `<p class="notice">${esc(note)}</p>` : '')
+    + (note ? `<p class="notice">${esc(note)}</p>` : '');
+  if (!items.length) {
+    $('content').innerHTML = head + '<p class="muted">No content uploaded yet for this section.</p>';
+    return;
+  }
+  $('content').innerHTML = head
     + [...bySubject.keys()].sort().map(subject => {
         let lastBook: string | null | undefined; let inner = '';
         for (const r of bySubject.get(subject)!) {
           if (r.book !== lastBook) {
             lastBook = r.book;
-            if (r.book) inner += `<h4>${esc(r.book)}</h4>`;
+            if (r.book) inner += `<div class="book-head">${esc(r.book)}</div>`;
           }
           const u = safeUrl(r.url || ''); if (!u) continue;
           const pills = (r.is_pdf ? '<span class="pill pill-pdf">PDF</span>' : '')
             + (r.type_label ? `<span class="pill">${esc(r.type_label)}</span>` : '');
           inner += r.is_pdf
-            ? `<div class="link-row" data-row><button type="button" class="link-btn"
-                 data-pdf="${esc(u)}">${esc(r.title)}</button>${pills}</div>`
-            : `<div class="link-row" data-row><a href="${esc(u)}" target="_blank"
-                 rel="noopener">${esc(r.title)}</a>${pills}</div>`;
+            ? `<li data-row><button type="button" class="link-row link-btn" data-pdf="${esc(u)}"><span class="link-title">${esc(r.title)}</span>${pills}</button></li>`
+            : `<li data-row><a class="link-row" href="${esc(u)}" target="_blank" rel="noopener"><span class="link-title">${esc(r.title)}</span>${pills}</a></li>`;
         }
-        return `<details class="accordion"><summary>${esc(subject)}
-                <span class="muted">(${bySubject.get(subject)!.length})</span></summary>
-                ${inner}</details>`;
+        return `<details class="subject"><summary><span>${esc(subject)}</span>
+                <span class="count-pill">${bySubject.get(subject)!.length}</span></summary>
+                <ul class="link-list">${inner}</ul></details>`;
       }).join('');
 }
 async function showSub(cat: string, sub: string) {
@@ -266,6 +274,7 @@ async function publish() {
     title: ($('rtitle') as HTMLInputElement).value.trim(),
     type: ($('rtype') as HTMLSelectElement).value,
     url: ($('rurl') as HTMLInputElement).value.trim() };
+  if (!(body.class >= 6 && body.class <= 12) || !body.subject || !body.title) return alert('Fill class 6-12, subject and title');
   if (!safeUrl(body.url)) return alert('Link must start with https://');
   try {
     if (API) await api('/api/publish', { method: 'POST', body: JSON.stringify(body) });
@@ -278,10 +287,10 @@ async function publish() {
 /* ---------- MCQ / PDF / install ---------- */
 function renderMcq() {
   $('mcq').innerHTML = mcqBank.map((q, i) =>
-    `<fieldset class="mcq-q"><legend>${i + 1}. ${esc(q.question)}</legend>
+    `<div class="q"><p class="q-text">${i + 1}. ${esc(q.question)}</p><div class="options">
      ${q.options.map((o, j) => `<label class="option">
        <input type="radio" name="q${i}" value="${j}"> ${esc(o)}</label>`).join('')}
-     </fieldset>`).join('');
+     </div></div>`).join('');
 }
 function checkMcq() {
   let score = 0;
@@ -295,11 +304,14 @@ function checkMcq() {
     });
     if (picked && +picked.value === q.answer) score++;
   });
-  $('score').textContent = `Score: ${score}/${mcqBank.length}`;
+  const answered = mcqBank.filter((_, i) =>
+    document.querySelector(`input[name=q${i}]:checked`)).length;
+  $('score').textContent = `Score: ${score}/${mcqBank.length}`
+    + (answered < mcqBank.length ? ` · ${mcqBank.length - answered} unanswered` : '');
 }
 function openPdf(u: string) {
   $('wm').textContent = `NextStep Learning · ${me?.email ?? ''}`;
-  ($('pdfFrame') as HTMLIFrameElement).src = `${u}#toolbar=0&navpanes=0`;
+  ($('pdfFrame') as HTMLIFrameElement).src = `${u.split('#')[0]}#toolbar=0&navpanes=0`;
   $('pdfViewer').hidden = false;
   document.body.style.overflow = 'hidden';
 }
@@ -328,6 +340,8 @@ async function init() {
     closePdf, installApp,
     toggleChangeClass: () => { $('classCard').hidden = !$('classCard').hidden; },
     home: () => window.scrollTo({ top: 0, behavior: 'smooth' }),
+    dashboard: () => $(isTeacher() ? 'teacher' : 'cats')
+      .scrollIntoView({ behavior: 'smooth' }),
   };
   document.addEventListener('click', e => {
     const t = e.target as HTMLElement;
@@ -350,7 +364,24 @@ async function init() {
     document.querySelectorAll<HTMLElement>('[data-row]').forEach(row => {
       row.hidden = !!q && !row.textContent!.toLowerCase().includes(q);
     });
+    document.querySelectorAll<HTMLElement>('details.subject').forEach(d => {
+      const any = [...d.querySelectorAll<HTMLElement>('[data-row]')]
+        .some(r => !r.hidden);
+      d.hidden = !!q && !any;
+      if (q && any) (d as HTMLDetailsElement).open = true;
+    });
   });
+  $('email').addEventListener('keydown', e => {
+    if ((e as KeyboardEvent).key === 'Enter') sendCode();
+  });
+  $('code').addEventListener('keydown', e => {
+    if ((e as KeyboardEvent).key === 'Enter') verify();
+  });
+  document.addEventListener('keydown', e => {
+    if ((e as KeyboardEvent).key === 'Escape' && !$('pdfViewer').hidden) closePdf();
+  });
+  if ('serviceWorker' in navigator)
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
   window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault(); deferredInstall = e; $('installBtn').hidden = false;
   });
@@ -363,11 +394,15 @@ async function init() {
   me = user;
   if (!me) return;  // signed-out: login only
   document.body.classList.remove('signed-out');
+  let apiOk = false;
   if (API) {
-    const d = await api('/api/me');
-    profile = d.profile;
-    if (d.banner) $('banner').textContent = d.banner;
-  } else {
+    try {
+      const d = await api('/api/me');
+      profile = d.profile; apiOk = true;
+      if (d.banner) $('banner').textContent = d.banner;
+    } catch { /* Python API down: fall back to Supabase direct */ }
+  }
+  if (!apiOk) {
     let { data: p } = await sb.from('profiles').select('*').eq('id', me.id).single();
     if (!p) {
       await sb.from('profiles').insert({ id: me.id, email: me.email, role: 'student' });
