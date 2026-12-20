@@ -12,60 +12,74 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <style>
-/* NextStep Learning v0.5.0 — ONE design system. No stacked patches. */
+/* NextStep Learning v0.6.0 — design-skills pass (jakubkrehel better-*, ui-ux-pro-max,
+   oil-ui/oil-ux, impeccable craft floor, taste-skill, anthropics frontend-design).
+   Brief wins: Md's dark indigo/violet + cream + Fraunces/Inter identity kept. */
 :root{
   --bg:#0d0a1f; --surface:#17122b; --surface-2:#1f1840; --surface-3:#262040;
-  --border:#342a63; --text:#f7ecd7; --muted:#b9b0d9; --violet:#7b4dff;
-  --violet-2:#5b34d6; --indigo:#2b1a8f; --link:#c4a8ff; --ok:#2ee6a8;
-  --radius:18px; --radius-sm:12px; --gap:14px; --shell:1120px;
+  --border:#3d3175; --border-strong:#6a5bb5; --text:#f7ecd7; --muted:#b9b0d9;
+  --placeholder:#a99fd0; --violet:#7b4dff; --violet-2:#5b34d6; --indigo:#2b1a8f;
+  --link:#c4a8ff; --ok:#2ee6a8; --danger:#ff7a80;
+  /* concentric radii: card 20 > tile/option 14 > row/control 10 (better-ui) */
+  --radius:20px; --radius-md:14px; --radius-sm:10px; --gap:14px; --shell:1120px;
+  --ease-out:cubic-bezier(.23,1,.32,1); --shadow:0 1px 2px rgba(0,0,0,.35),0 12px 32px -16px rgba(0,0,0,.55);
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--text);
+body{margin:0;background:var(--bg);color:var(--text);text-wrap:pretty;
   font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
-  font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
-h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;letter-spacing:-.02em;margin:0}
+  font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;caret-color:var(--link)}
+::selection{background:var(--violet);color:#fff}
+html{scrollbar-color:var(--border-strong) var(--bg)}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;letter-spacing:-.02em;margin:0;text-wrap:balance}
 h2{font-size:26px;line-height:1.15}
 h3{font-size:21px;line-height:1.2}
 p{margin:0}
 a{color:var(--link);text-decoration:none}
-button{font:inherit;font-weight:700;color:#fff;cursor:pointer;border:0;border-radius:var(--radius-sm);
-  background:linear-gradient(135deg,var(--indigo),var(--violet));padding:12px 20px;min-height:48px}
-button:hover{filter:brightness(1.1)}
-button:active{transform:scale(.98)}
-button.secondary{background:transparent;border:1px solid var(--border);color:var(--text)}
-button.small{min-height:40px;padding:8px 14px;font-size:14px}
-:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+/* one filled primary action per view (better-layout/colors); rest are secondary */
+button{font:inherit;font-weight:700;color:#fff;cursor:pointer;border:1px solid transparent;
+  border-radius:var(--radius-md);background:var(--violet-2);padding:12px 20px;min-height:48px;
+  transition:background-color .16s var(--ease-out),border-color .16s var(--ease-out),transform .16s var(--ease-out)}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+button.secondary{background:transparent;border-color:var(--border-strong);color:var(--text)}
+button.small{min-height:44px;padding:8px 14px;font-size:14px}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px;border-radius:4px}
 label.field{display:block;font-size:14px;font-weight:600;color:var(--muted);margin:0 0 12px}
 input,select{display:block;width:100%;min-height:48px;margin-top:6px;padding:11px 14px;font:inherit;
-  color:#fff;background:var(--surface-3);border:1px solid var(--border);border-radius:var(--radius-sm)}
-input::placeholder{color:#8d83b8}
+  color:#fff;background:var(--surface-3);border:1px solid var(--border-strong);border-radius:var(--radius-md);
+  transition:border-color .16s var(--ease-out)}
+input:focus,select:focus{border-color:var(--link)}
+input::placeholder{color:var(--placeholder)}
 .shell{max-width:var(--shell);margin:0 auto;padding:18px 16px 104px}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
-  padding:20px;margin:0 0 16px}
-.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+  padding:20px;margin:0 0 18px;box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.skip-link{position:absolute;left:16px;top:-64px;z-index:50;background:var(--violet-2);color:#fff;
+  padding:12px 18px;border-radius:var(--radius-md);font-weight:700;transition:top .16s var(--ease-out)}
+.skip-link:focus{top:12px}
 .muted{color:var(--muted)}
 /* signed-out = login only, no chrome, no JS interval hack */
 body.signed-out .signed-in-only{display:none!important}
 body:not(.signed-out) #auth{display:none!important}
 /* header + download banner */
 #dlBanner{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
-  background:linear-gradient(135deg,var(--indigo),var(--violet));border-radius:var(--radius);
-  padding:14px 18px;margin-bottom:16px;font-weight:700}
-#dlBanner button{background:#fff;color:var(--indigo)}
+  background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px 18px;margin-bottom:18px;font-weight:700}
 header.app-head{display:flex;align-items:center;gap:16px;padding:8px 2px 20px}
-header.app-head img{width:64px;height:64px;border-radius:16px;object-fit:cover;flex:0 0 auto}
+header.app-head img{width:64px;height:64px;border-radius:16px;object-fit:cover;flex:0 0 auto;outline:1px solid oklch(1 0 0/.1);outline-offset:-1px}
 header.app-head h1{font-size:clamp(28px,5vw,40px);line-height:1.05}
 header.app-head p{color:var(--muted);margin-top:4px}
 /* login split */
 #auth{max-width:920px;margin:5vh auto 0;padding:0;overflow:hidden}
 .auth-grid{display:grid;grid-template-columns:1fr 1fr}
-.auth-hero{background:linear-gradient(160deg,var(--violet),var(--surface));padding:36px 30px;
+.auth-hero{background:var(--indigo);padding:36px 30px;
   display:flex;flex-direction:column;justify-content:center;gap:12px;min-height:340px}
 .auth-hero h2{font-size:clamp(32px,5vw,46px);line-height:1.05}
-.auth-hero h2 em{font-style:italic;color:#e6d9ff}
-.auth-hero p{color:#e6d9ff}
+.auth-hero h2 em{font-style:normal}
+.auth-hero p{color:#d9d0ff;max-width:34ch}
 .auth-form{padding:32px 30px;display:flex;flex-direction:column;justify-content:center}
 .auth-form h3{margin-bottom:6px}
 .auth-form .btn-block{width:100%;margin:2px 0 14px}
@@ -84,16 +98,17 @@ header.app-head p{color:var(--muted);margin-top:4px}
 .sub-grid{grid-template-columns:repeat(2,1fr)}
 .pick-grid{grid-template-columns:repeat(3,1fr)}
 .tile{display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:left;
-  background:var(--surface-3);border:1px solid var(--border);border-radius:var(--radius);
-  padding:16px;min-height:72px;font-weight:700;font-size:16px;line-height:1.3;cursor:pointer;color:var(--text)}
-.tile:hover{border-color:var(--violet)}
-.tile .tile-num{font-family:Fraunces,serif;font-size:32px;line-height:1}
+  background:var(--surface-3);border:1px solid var(--border);border-radius:var(--radius-md);
+  padding:16px;min-height:72px;font-weight:700;font-size:16px;line-height:1.3;cursor:pointer;color:var(--text);
+  transition:background-color .16s var(--ease-out),border-color .16s var(--ease-out),transform .16s var(--ease-out)}
+.tile:active{transform:scale(.98)}
+.tile .tile-num{font-family:Fraunces,serif;font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
 .tile .tile-label{font-size:13px;font-weight:600;opacity:.9}
 .tile.selected{outline:3px solid var(--text);outline-offset:-3px}
 #classes .tile,.pick-grid .tile{min-height:104px;color:#fff;border:0}
-.c6{background:#e5484d}.c7{background:#e8860c}.c8{background:#009e8c}.c9{background:#3d6be0}
-.c10{background:#8b46d6}.c11{background:#d63d8f}.c12{background:#33309e}
-#catGrid .tile{border-left:5px solid var(--violet)}
+/* class colours darkened so white label text clears 4.5:1 (ui-ux-pro-max #1) */
+.c6{background:#c62f36}.c7{background:#a85a00}.c8{background:#007a6b}.c9{background:#3d6be0}
+.c10{background:#8b46d6}.c11{background:#b92c78}.c12{background:#33309e}
 .sub-grid .tile{min-height:64px;font-size:15px}
 /* content accordion + link rows */
 .crumb{color:var(--muted);font-size:14px;margin:6px 0 12px}
@@ -104,17 +119,18 @@ details.subject{background:var(--surface-2);border:1px solid var(--border);
 details.subject>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:15px 16px;cursor:pointer;font-weight:800;font-size:17px;list-style:none}
 details.subject>summary::-webkit-details-marker{display:none}
-details.subject>summary::after{content:"▾";color:var(--muted);flex:0 0 auto}
-details.subject[open]>summary::after{content:"▴"}
+details.subject>summary{min-height:52px}
+details.subject>summary::after{content:"";flex:0 0 auto;width:9px;height:9px;margin-right:4px;
+  border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);
+  transform:rotate(45deg);transition:transform .2s var(--ease-out)}
+details.subject[open]>summary::after{transform:rotate(225deg)}
 .count-pill{background:var(--surface-3);border:1px solid var(--border);border-radius:999px;
-  padding:2px 10px;font-size:13px;font-weight:700;color:var(--muted);flex:0 0 auto}
-.book-head{padding:12px 16px 4px;font-size:13px;font-weight:800;letter-spacing:.06em;
-  text-transform:uppercase;color:var(--muted)}
+  padding:2px 10px;font-size:13px;font-weight:700;color:var(--muted);flex:0 0 auto;font-variant-numeric:tabular-nums}
+.book-head{padding:14px 16px 4px;font-size:14px;font-weight:700;color:var(--muted)}
 .link-list{list-style:none;margin:0;padding:6px 8px 10px}
-.link-row{display:flex;align-items:center;gap:10px;padding:11px 10px;border-radius:10px;color:var(--text)}
-a.link-row:hover{background:var(--surface-3)}
+.link-row{display:flex;align-items:center;gap:10px;padding:11px 10px;min-height:48px;border-radius:var(--radius-sm);color:var(--text);transition:background-color .16s var(--ease-out)}
 .link-title{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
-.pill{flex:0 0 auto;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+.pill{flex:0 0 auto;font-size:12px;font-weight:700;
   border:1px solid var(--border);border-radius:999px;padding:3px 9px;color:var(--muted)}
 .pill-pdf{color:#fff;background:var(--violet-2);border-color:var(--violet-2)}
 .content-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
@@ -123,21 +139,25 @@ a.link-row:hover{background:var(--surface-3)}
 .q-text{font-weight:700;margin-bottom:10px}
 .options{display:grid;gap:10px}
 .option{display:flex;align-items:center;gap:12px;background:var(--surface-2);
-  border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;cursor:pointer;min-height:52px}
+  border:1px solid var(--border);border-radius:var(--radius-md);padding:12px 14px;cursor:pointer;min-height:52px;
+  transition:background-color .16s var(--ease-out),border-color .16s var(--ease-out)}
 .option input[type=radio]{width:20px;height:20px;min-height:0;margin:0;flex:0 0 auto;accent-color:var(--violet)}
 .option:has(input:checked){border-color:var(--violet);background:var(--surface-3)}
-.option.correct{border-color:var(--ok)}
-.option.wrong{border-color:#e5484d}
-#score{font-weight:800;margin-top:12px}
+.option.correct{border-color:var(--ok);background:rgba(46,230,168,.12)}
+.option.wrong{border-color:var(--danger);background:rgba(229,72,77,.14)}
+#score{font-weight:800;margin-top:12px;font-variant-numeric:tabular-nums}
 /* forms */
 .form-grid{display:grid;gap:0 14px}
 /* bottom nav */
 #bottomNav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(23,18,43,.96);
   border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
 #bottomNav .nav-inner{max-width:var(--shell);margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
-#bottomNav button{background:none;border-radius:0;min-height:56px;padding:10px 4px;
-  font-size:14px;font-weight:600;color:var(--muted)}
-#bottomNav button:hover{color:var(--text);filter:none}
+#bottomNav button{background:none;border:0;border-radius:0;min-height:60px;padding:8px 4px;
+  font-size:13px;font-weight:600;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#bottomNav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+#bottomNav button[aria-current="page"]{color:var(--text)}
 /* PDF viewer */
 #pdfViewer{position:fixed;inset:0;background:var(--bg);z-index:99}
 #pdfViewer iframe{width:100%;height:100%;border:0;display:block}
@@ -161,10 +181,28 @@ a.link-row:hover{background:var(--surface-3)}
   .card{padding:16px}
   #dlBanner{justify-content:center;text-align:center}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button:active{transform:none}}
+@media(hover:hover){
+  button:hover{background:#6a3fe0}
+  button.secondary:hover{background:var(--surface-3)}
+  #catGrid .tile:hover,.sub-grid .tile:hover{border-color:var(--violet);background:#2d2452}
+  #classes .tile:hover,.pick-grid .tile:hover{filter:brightness(1.1)}
+  a.link-row:hover{background:var(--surface-3)}
+  .option:hover{border-color:var(--border-strong)}
+  #bottomNav button:hover{background:none;color:var(--text)}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+  button:active,.tile:active{transform:none}
+}
+@media(forced-colors:active){
+  .card,.tile,.option,details.subject{border:1px solid ButtonText}
+  button{border:1px solid ButtonText}
+}
 </style>
 </head>
 <body class="signed-out">
+<a class="skip-link signed-in-only" href="#app">Skip to content</a>
 <div class="shell">
 
   <div id="dlBanner" class="signed-in-only">
@@ -193,7 +231,7 @@ a.link-row:hover{background:var(--surface-3)}
         <label class="field">Gmail ID
           <input id="email" type="email" autocomplete="email" placeholder="Your Gmail ID">
         </label>
-        <button type="button" class="btn-block" onclick="sendCode()">Send sign-in code</button>
+        <button type="button" class="btn-block secondary" onclick="sendCode()">Send sign-in code</button>
         <label class="field">Sign-in code
           <input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter code from email">
         </label>
@@ -287,23 +325,23 @@ a.link-row:hover{background:var(--surface-3)}
 
 <nav id="bottomNav" class="signed-in-only" aria-label="Main">
   <div class="nav-inner">
-    <button type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})">Home</button>
-    <button type="button" onclick="scrollToId('contentCard')">Progress</button>
-    <button type="button" onclick="scrollToId('mcqCard')">Fees</button>
-    <button type="button" onclick="scrollToId('teacher')">Dashboard</button>
+    <button type="button" aria-current="page" onclick="window.scrollTo({top:0,behavior:'smooth'})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Home</span></button>
+    <button type="button" onclick="scrollToId('contentCard')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg><span>Progress</span></button>
+    <button type="button" onclick="scrollToId('mcqCard')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg><span>Fees</span></button>
+    <button type="button" onclick="scrollToId('teacher')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>Dashboard</span></button>
   </div>
 </nav>
 
 <div id="pdfViewer" hidden>
-  <button type="button" class="pdf-close" onclick="closePdf()">Close ✕</button>
+  <button type="button" class="pdf-close" onclick="closePdf()">Close</button>
   <div id="wm"></div>
   <iframe id="pdfFrame" title="PDF viewer"></iframe>
 </div>
 
 <script>window.SUBCATS={"NCERT Books & Solutions": ["NCERT New Books (2020-21)", "NCERT Solution", "NCERT Old Books (2019-20)", "NCERT Notes", "NCERT Exemplar Books", "NCERT Exemplar Solution", " States UT Book", "School Kits & Lab Manual", "NCERT Old Books (2015-16)"], "Books & Solutions": ["RD Sharma Solution", "HC Verma Solution", "RS Aggarwal Solution", "TS Grewal Solution", "DK Goel Solution", "TR Jain Solution", "Sandeep Garg Textbook Solutions", "Micheal Vaz Solutions", "S.S. Krotov Solution", "KC Sinha Solution", "Selina Solution", "Frank Solution", "ML Aggarwal Solution", "Lakhmir singh and Manjit kaur Solution", "Evergreen Science", "Xamidea", "Oswaal", "All In One", "DC Pandey", "Together With Solution", "I.E.Irodov Solutions", "ISCE - ISC Jayanti Sengupta, Oxford", "ICSE - Allied Publishers Solution", "ICSE - Goyal Brothers Prakashan", "ICSE - Dorothy M. Noronhe", "Thomas & Finnery Solution", "SL Loney Solution", "SB Mathur Solution", "P Bahadur Solution", "Narendra Awasthi Solution", "MS Chauhan Solution", "LA Sena Solution", "Integral Calculus Amit Agarwal Solution", "IA Maron Solution", "Hall & Knight Solution", "Cengage G Tewani Solution", "OP Tondon Solutions"], "CBSE": ["Sample Paper", "Previous Year Question Paper", "Value Based Questions", "CBSE Syllabus", "Concept", "New Revision Notes", "Revision Notes", "HOTS Question", "LAB Manual", "Marks Wise Question", "Toppers Answer Sheets", "Exam Paper Analysis", "Concept Map", "Chapterwise Test Paper", "Vocational Book", " MCQs Test PDF", "Case Study"], "ICSE-ISC": ["Previous Year Paper", "Sample Paper", "Syllabus", "Concept", "Revision Notes", "MCQ Test", "Important Question"], "Must Study": ["Mock Test", "Competitive Exam", "Videos"], "Scholarship & Olympiad": ["NTSE", "IMO", "KVPY", "NSO", "Navodaya Vidyalaya", "Sainik School (AISSEE)"], "JEE": ["Physics", "Chemistry", "Maths", "Previous Year Paper", "Mock Test", "Important Info"], "NEET": ["Physics", "Chemistry", "Biology", "Previous Year Paper", "Mock Test", "Important Info"], "CUET": ["CUET Notes", "CUET Previous Year", "CUET Mock Test"], "UPSC": ["UPSC Notes", "UPSC Previous Year", "UPSC Syllabus"]};</script>
 <script>
-/* NextStep Learning v0.5.0 — aligned UI + class-first dashboard + grouped content */
-window.NS_VERSION="0.5.0";
+/* NextStep Learning v0.6.0 — design-skills pass + class-first dashboard + grouped content */
+window.NS_VERSION="0.6.0";
 const $=id=>document.getElementById(id);
 const sb=supabase.createClient(NEXTSTEP_CONFIG.supabaseUrl,NEXTSTEP_CONFIG.supabaseAnonKey);
 let me=null,profile=null;

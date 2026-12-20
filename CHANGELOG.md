@@ -1,4 +1,10 @@
 # Changelog
+## v0.6.0 - 2026-12-21
+- Design-skills pass: installed + applied jakubkrehel better-*, ui-ux-pro-max, oil-ui/oil-ux, impeccable, taste-skill, anthropics frontend-design (audit in DESIGN-SKILLS.md); Md dark indigo/violet + cream + Fraunces/Inter identity kept
+- Removed side-stripe category borders, glyph chevron/close, gradient washes, italic accent word, all-caps labels; solid surfaces, drawn chevron, SVG bottom-nav icons, sentence-case pills
+- Accessibility: class-tile colours + placeholder now >=4.5:1 contrast, touch targets >=44px, skip-to-content, hover only on hover-capable pointers, reduced-motion + forced-colors support, concentric radii, tabular numbers
+- One primary action per view: Sign in filled, Send code secondary
+- Android package: PWA installable from live link; PWABuilder Play package generated earlier for Play Store later
 ## v0.5.0 - 2026-12-21
 - Ruthless UI rebuild: 11 stacked style blocks replaced by ONE dark design system (no !important wars, no hover-jump, no rainbow category tiles)
 - Aligned grids: class tiles 3-col mobile / 7-col desktop, categories 2/5, subcategories 2/4, equal-height tiles, split login, fixed 4-column bottom nav with safe-area, MCQ option cards with correct/wrong states
