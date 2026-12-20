@@ -54,7 +54,7 @@ async function saveProfile(){const{error}=await sb.from('profiles').update({name
 <div class="card"><h3>My Class</h3><p id="myclass" style="display:none"></p><button onclick="promote()">I passed — move me to next class</button></div>
 <script>
 async function promote(){if(!profile.class){alert('Fill your profile first');return;}if(profile.class>=12){alert('Class 12 is the final class');return;}const nc=profile.class+1;const{error}=await sb.from('profiles').update({class:nc}).eq('id',me.id);if(error)alert(error.message);else{profile.class=nc;myclass.textContent='Class '+nc;alert('Congratulations! You are now in Class '+nc);}}
-</script><div class="card"><h3>Content</h3><div id="content">Select your class above.</div></div>
+</script><div class="card"><h3>Content</h3><div id="content">Tap your class tile above to see its books, notes and PDFs.</div></div>
 <div class="card" id="teacher" style="display:none"><h3>Teacher Dashboard</h3>
 <input id="btext" placeholder="Banner text for students"><button onclick="setBanner()">Update banner</button>
 <h4>Publish content</h4><input id="rclass" type="number" min="6" max="12" placeholder="Class">
@@ -77,7 +77,7 @@ if(!p){await sb.from('profiles').insert({id:me.id,email:me.email,role:'student'}
 profile=p;auth.style.display='none';app.style.display='block';
 myclass.textContent=p.class?('Class '+p.class):'Class not set'; who.textContent=(p.role==='teacher'?'Teacher Dashboard — ':'Welcome — ')+me.email;
 if(p.role==='teacher')teacher.style.display='block'; if(!p.name||!p.class||!p.school)profileForm.style.display='block';
-classes.innerHTML=[6,7,8,9,10,11,12].map(c=>`<div class="tile" onclick="loadClass(${c})">${c}<br><small>Class ${c}</small></div>`).join('');if(p&&p.class)loadClass(p.class);
+classes.innerHTML=[6,7,8,9,10,11,12].map(c=>`<div class="tile" onclick="loadClass(${c})">${c}<br><small>Class ${c}</small></div>`).join('');
 const{data:n}=await sb.from('notices').select('*').order('created_at',{ascending:false}).limit(1);
 if(n&&n[0])banner.textContent=n[0].title;}
 async function loadClass(c){const{data}=await sb.from('resources').select('*').eq('class',c).order('subject').order('type').order('title');
