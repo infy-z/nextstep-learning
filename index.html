@@ -54,7 +54,7 @@ async function saveProfile(){const{error}=await sb.from('profiles').update({name
 <div class="card"><h3>My Class</h3><p id="myclass" style="display:none"></p><button onclick="promote()">I passed — move me to next class</button></div>
 <script>
 async function promote(){if(!profile.class){alert('Fill your profile first');return;}if(profile.class>=12){alert('Class 12 is the final class');return;}const nc=profile.class+1;const{error}=await sb.from('profiles').update({class:nc}).eq('id',me.id);if(error)alert(error.message);else{profile.class=nc;myclass.textContent='Class '+nc;alert('Congratulations! You are now in Class '+nc);}}
-</script><div class="card"><h3>Content</h3><div id="content">Tap your class tile above to see its books, notes and PDFs.</div></div>
+</script><div class="card" id="cats"><h2>Categories</h2><div id="catGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px"></div></div><script>const CATS=["NCERT Books & Solutions","Books & Solutions","CBSE","ICSE-ISC","Must Study","Scholarship & Olympiad","JEE","NEET","CUET","UPSC"];catGrid.innerHTML=CATS.map(c=>`<div class="tile" style="background:#262040!important;min-height:70px" onclick="content.innerHTML='<h3>${c}</h3><p>Tap your class tile above, then choose subject.</p>';content.scrollIntoView()">${c}</div>`).join('')</script><div class="card"><h3>Content</h3><div id="content">Tap your class tile above to see its books, notes and PDFs.</div></div>
 <div class="card" id="teacher" style="display:none"><h3>Teacher Dashboard</h3>
 <input id="btext" placeholder="Banner text for students"><button onclick="setBanner()">Update banner</button>
 <h4>Publish content</h4><input id="rclass" type="number" min="6" max="12" placeholder="Class">
