@@ -1,4 +1,12 @@
 # Changelog
+## v0.4.4 - 2026-12-21
+- APK category flow wired: class tile -> category -> subcategory tile -> filtered content from Supabase
+- Fixed category tiles passing undefined `c`; subcategory tiles now clickable (91 subcategories + Handwritten Notes)
+- Subcategory filters: NCERT books/solutions/notes/handwritten/exemplar, CBSE sample & previous papers, syllabus, MCQ/mock, videos, JEE/NEET subjects, author solutions; honest fallback note when exact section not uploaded yet
+- PDF links open in in-app viewer (no download toolbar); breadcrumb + back-to-sections; class switch reloads open subcategory
+- Android package: PWA installable from live link; PWABuilder Play package generated earlier for Play Store later
+## v0.4.0-v0.4.3 - 2026-12-21
+- APK reverse-engineered (APK-REVERSE.md); categories + 91 subcategories added to app
 ## v0.1.0 - 2026-12-20
 - Compulsory Gmail sign-in with 6-digit code (Brevo SMTP)
 - Teacher dashboard: banner, publish notes/papers/tests/videos

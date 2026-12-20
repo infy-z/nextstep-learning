@@ -54,7 +54,7 @@ async function saveProfile(){const{error}=await sb.from('profiles').update({name
 <div class="card"><h3>My Class</h3><p id="myclass" style="display:none"></p><button onclick="promote()">I passed — move me to next class</button></div>
 <script>
 async function promote(){if(!profile.class){alert('Fill your profile first');return;}if(profile.class>=12){alert('Class 12 is the final class');return;}const nc=profile.class+1;const{error}=await sb.from('profiles').update({class:nc}).eq('id',me.id);if(error)alert(error.message);else{profile.class=nc;myclass.textContent='Class '+nc;alert('Congratulations! You are now in Class '+nc);}}
-</script><div class="card" id="cats"><h2>Categories</h2><div id="catGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px"></div></div><script>const CATS=["NCERT Books & Solutions","Books & Solutions","CBSE","ICSE-ISC","Must Study","Scholarship & Olympiad","JEE","NEET","CUET","UPSC"];catGrid.innerHTML=CATS.map(c=>`<div class="tile" style="background:#262040!important;min-height:70px" onclick="showCat(c)">${c}</div>`).join('')</script><div class="card"><h3>Content</h3><div id="content">Tap your class tile above to see its books, notes and PDFs.</div></div>
+</script><div class="card" id="cats"><h2>Categories</h2><div id="catGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px"></div></div><script>const CATS=["NCERT Books & Solutions","Books & Solutions","CBSE","ICSE-ISC","Must Study","Scholarship & Olympiad","JEE","NEET","CUET","UPSC"];catGrid.innerHTML=CATS.map(c=>`<div class="tile" data-cat="${c}" style="background:#262040!important;min-height:70px;cursor:pointer">${c}</div>`).join('');catGrid.addEventListener('click',e=>{const t=e.target.closest('[data-cat]');if(t)showCat(t.dataset.cat)});</script><div class="card"><h3>Content</h3><div id="content">Tap your class tile above to see its books, notes and PDFs.</div></div>
 <div class="card" id="teacher" style="display:none"><h3>Teacher Dashboard</h3>
 <input id="btext" placeholder="Banner text for students"><button onclick="setBanner()">Update banner</button>
 <h4>Publish content</h4><input id="rclass" type="number" min="6" max="12" placeholder="Class">
@@ -91,4 +91,95 @@ const Q=[["What is 15% of 200?",["20","30","40"],1],["Water chemical formula?",[
 mcq.innerHTML=Q.map((q,i)=>`<p><b>Q${i+1}. ${q[0]}</b><br>`+q[1].map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}"> ${o}</label><br>`).join('')+'</p>').join('');
 function checkMcq(){let sc=0;Q.forEach((q,i)=>{const a=document.querySelector(`input[name=q${i}]:checked`);if(a&&+a.value===q[2])sc++;});score.textContent=`Your score: ${sc}/${Q.length}`;}
 </script><button id="installBtn" style="display:none">Install NextStep Learning App</button>
-<script>let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;installBtn.style.display='block';});installBtn.onclick=()=>dp&&dp.prompt();window.installApp=()=>{if(dp)dp.prompt();else alert("Tap Chrome menu ⋮ → Install app / Add to Home screen");};</script><nav style="position:fixed;bottom:0;left:0;right:0;background:#17122b;border-top:1px solid #e6d9bd;display:flex;justify-content:space-around;padding:12px;font-weight:600;color:#f7ecd7;z-index:9"><span onclick="scrollTo(0,0)" style="cursor:pointer">Home</span><span onclick="document.getElementById('content').scrollIntoView()" style="cursor:pointer">Progress</span><span onclick="document.getElementById('mcq').scrollIntoView()" style="cursor:pointer">Fees</span><span onclick="document.getElementById('profileForm').scrollIntoView()" style="cursor:pointer">Dashboard</span></nav><div style="height:70px"></div><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script><script>window.installApp=function(){alert("To download: tap Chrome menu (⋮) at top right → Install app / Add to Home screen. On iPhone Safari: Share → Add to Home Screen.");};</script><script>setInterval(()=>{const a=document.getElementById("auth");const out=a&&a.style.display!=="none";["dlBanner"].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display=out?"none":""});document.querySelectorAll("header").forEach(e=>e.style.display=out?"none":"")},500)</script><div id="pdfViewer" style="display:none;position:fixed;inset:0;background:#0d0a1f;z-index:99"><button onclick="closePdf()" style="position:absolute;top:12px;right:12px;z-index:2;width:auto">Close ✕</button><div id="wm" style="position:absolute;inset:0;pointer-events:none;color:rgba(255,255,255,.18);font-size:28px;display:flex;align-items:center;justify-content:center;transform:rotate(-25deg);z-index:1"></div><iframe id="pdfFrame" style="width:100%;height:100%;border:0"></iframe></div><script>function openPdf(u){pdfFrame.src=u+"#toolbar=0&navpanes=0";pdfViewer.style.display="block";wm.textContent="NextStep Learning"}function closePdf(){pdfViewer.style.display="none";pdfFrame.src=""}document.addEventListener("contextmenu",e=>{if(pdfViewer.style.display=="block")e.preventDefault()})</script><script>window.SUBCATS={"NCERT Books & Solutions": ["NCERT New Books (2020-21)", "NCERT Solution", "NCERT Old Books (2019-20)", "NCERT Notes", "NCERT Exemplar Books", "NCERT Exemplar Solution", " States UT Book", "School Kits & Lab Manual", "NCERT Old Books (2015-16)"], "Books & Solutions": ["RD Sharma Solution", "HC Verma Solution", "RS Aggarwal Solution", "TS Grewal Solution", "DK Goel Solution", "TR Jain Solution", "Sandeep Garg Textbook Solutions", "Micheal Vaz Solutions", "S.S. Krotov Solution", "KC Sinha Solution", "Selina Solution", "Frank Solution", "ML Aggarwal Solution", "Lakhmir singh and Manjit kaur Solution", "Evergreen Science", "Xamidea", "Oswaal", "All In One", "DC Pandey", "Together With Solution", "I.E.Irodov Solutions", "ISCE - ISC Jayanti Sengupta, Oxford", "ICSE - Allied Publishers Solution", "ICSE - Goyal Brothers Prakashan", "ICSE - Dorothy M. Noronhe", "Thomas & Finnery Solution", "SL Loney Solution", "SB Mathur Solution", "P Bahadur Solution", "Narendra Awasthi Solution", "MS Chauhan Solution", "LA Sena Solution", "Integral Calculus Amit Agarwal Solution", "IA Maron Solution", "Hall & Knight Solution", "Cengage G Tewani Solution", "OP Tondon Solutions"], "CBSE": ["Sample Paper", "Previous Year Question Paper", "Value Based Questions", "CBSE Syllabus", "Concept", "New Revision Notes", "Revision Notes", "HOTS Question", "LAB Manual", "Marks Wise Question", "Toppers Answer Sheets", "Exam Paper Analysis", "Concept Map", "Chapterwise Test Paper", "Vocational Book", " MCQs Test PDF", "Case Study"], "ICSE-ISC": ["Previous Year Paper", "Sample Paper", "Syllabus", "Concept", "Revision Notes", "MCQ Test", "Important Question"], "Must Study": ["Mock Test", "Competitive Exam", "Videos"], "Scholarship & Olympiad": ["NTSE", "IMO", "KVPY", "NSO", "Navodaya Vidyalaya", "Sainik School (AISSEE)"], "JEE": ["Physics", "Chemistry", "Maths", "Previous Year Paper", "Mock Test", "Important Info"], "NEET": ["Physics", "Chemistry", "Biology", "Previous Year Paper", "Mock Test", "Important Info"], "CUET": ["CUET Notes", "CUET Previous Year", "CUET Mock Test"], "UPSC": ["UPSC Notes", "UPSC Previous Year", "UPSC Syllabus"]}</script><script>window.showCat=function(c){const subs=(window.SUBCATS||{})[c]||[];content.innerHTML='<h3>'+c+'</h3><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">'+subs.map(x=>'<div class="tile" style="background:#262040!important;min-height:60px;font-size:16px">'+x+'</div>').join('')+'</div><p>Tap your class tile above for PDFs.</p>';content.scrollIntoView()}</script></body></html>
+<script>let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;installBtn.style.display='block';});installBtn.onclick=()=>dp&&dp.prompt();window.installApp=()=>{if(dp)dp.prompt();else alert("Tap Chrome menu ⋮ → Install app / Add to Home screen");};</script><nav style="position:fixed;bottom:0;left:0;right:0;background:#17122b;border-top:1px solid #e6d9bd;display:flex;justify-content:space-around;padding:12px;font-weight:600;color:#f7ecd7;z-index:9"><span onclick="scrollTo(0,0)" style="cursor:pointer">Home</span><span onclick="document.getElementById('content').scrollIntoView()" style="cursor:pointer">Progress</span><span onclick="document.getElementById('mcq').scrollIntoView()" style="cursor:pointer">Fees</span><span onclick="document.getElementById('profileForm').scrollIntoView()" style="cursor:pointer">Dashboard</span></nav><div style="height:70px"></div><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script><script>window.installApp=function(){alert("To download: tap Chrome menu (⋮) at top right → Install app / Add to Home screen. On iPhone Safari: Share → Add to Home Screen.");};</script><script>setInterval(()=>{const a=document.getElementById("auth");const out=a&&a.style.display!=="none";["dlBanner"].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display=out?"none":""});document.querySelectorAll("header").forEach(e=>e.style.display=out?"none":"")},500)</script><div id="pdfViewer" style="display:none;position:fixed;inset:0;background:#0d0a1f;z-index:99"><button onclick="closePdf()" style="position:absolute;top:12px;right:12px;z-index:2;width:auto">Close ✕</button><div id="wm" style="position:absolute;inset:0;pointer-events:none;color:rgba(255,255,255,.18);font-size:28px;display:flex;align-items:center;justify-content:center;transform:rotate(-25deg);z-index:1"></div><iframe id="pdfFrame" style="width:100%;height:100%;border:0"></iframe></div><script>function openPdf(u){pdfFrame.src=u+"#toolbar=0&navpanes=0";pdfViewer.style.display="block";wm.textContent="NextStep Learning"}function closePdf(){pdfViewer.style.display="none";pdfFrame.src=""}document.addEventListener("contextmenu",e=>{if(pdfViewer.style.display=="block")e.preventDefault()})</script><script>window.SUBCATS={"NCERT Books & Solutions": ["NCERT New Books (2020-21)", "NCERT Solution", "NCERT Old Books (2019-20)", "NCERT Notes", "NCERT Exemplar Books", "NCERT Exemplar Solution", " States UT Book", "School Kits & Lab Manual", "NCERT Old Books (2015-16)"], "Books & Solutions": ["RD Sharma Solution", "HC Verma Solution", "RS Aggarwal Solution", "TS Grewal Solution", "DK Goel Solution", "TR Jain Solution", "Sandeep Garg Textbook Solutions", "Micheal Vaz Solutions", "S.S. Krotov Solution", "KC Sinha Solution", "Selina Solution", "Frank Solution", "ML Aggarwal Solution", "Lakhmir singh and Manjit kaur Solution", "Evergreen Science", "Xamidea", "Oswaal", "All In One", "DC Pandey", "Together With Solution", "I.E.Irodov Solutions", "ISCE - ISC Jayanti Sengupta, Oxford", "ICSE - Allied Publishers Solution", "ICSE - Goyal Brothers Prakashan", "ICSE - Dorothy M. Noronhe", "Thomas & Finnery Solution", "SL Loney Solution", "SB Mathur Solution", "P Bahadur Solution", "Narendra Awasthi Solution", "MS Chauhan Solution", "LA Sena Solution", "Integral Calculus Amit Agarwal Solution", "IA Maron Solution", "Hall & Knight Solution", "Cengage G Tewani Solution", "OP Tondon Solutions"], "CBSE": ["Sample Paper", "Previous Year Question Paper", "Value Based Questions", "CBSE Syllabus", "Concept", "New Revision Notes", "Revision Notes", "HOTS Question", "LAB Manual", "Marks Wise Question", "Toppers Answer Sheets", "Exam Paper Analysis", "Concept Map", "Chapterwise Test Paper", "Vocational Book", " MCQs Test PDF", "Case Study"], "ICSE-ISC": ["Previous Year Paper", "Sample Paper", "Syllabus", "Concept", "Revision Notes", "MCQ Test", "Important Question"], "Must Study": ["Mock Test", "Competitive Exam", "Videos"], "Scholarship & Olympiad": ["NTSE", "IMO", "KVPY", "NSO", "Navodaya Vidyalaya", "Sainik School (AISSEE)"], "JEE": ["Physics", "Chemistry", "Maths", "Previous Year Paper", "Mock Test", "Important Info"], "NEET": ["Physics", "Chemistry", "Biology", "Previous Year Paper", "Mock Test", "Important Info"], "CUET": ["CUET Notes", "CUET Previous Year", "CUET Mock Test"], "UPSC": ["UPSC Notes", "UPSC Previous Year", "UPSC Syllabus"]}</script><script>
+/* NextStep v0.4.4 — subcategory tiles wired to content (APK flow: class -> category -> subcategory -> PDFs) */
+window.NS_VERSION="0.4.4";
+window._cls=null;window._cat=null;window._sub=null;
+(function(){const n=window.SUBCATS&&window.SUBCATS["NCERT Books & Solutions"];if(n&&!n.includes("Handwritten Notes"))n.splice(4,0,"Handwritten Notes");})();
+const NS_DEFAULT_CLASS={"JEE":12,"NEET":12,"CUET":12,"UPSC":12,"Scholarship & Olympiad":10};
+function nsEsc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function nsUrl(u){try{const x=new URL(u);return x.protocol==='https:'?x.href:null;}catch(e){return null;}}
+function nsCrumb(){return '<p style="opacity:.85;margin:4px 0 12px">'+(window._cls?'Class '+window._cls+' › ':'')+nsEsc(window._cat||'')+(window._sub?' › '+nsEsc(window._sub):'')+'</p>';}
+window.showCat=function(c){
+  window._cat=c;window._sub=null;
+  const subs=(window.SUBCATS||{})[c]||[];
+  content.innerHTML='<h3>'+nsEsc(c)+'</h3>'+nsCrumb()+
+    '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">'+
+    subs.map(x=>'<div class="tile" data-sub="'+nsEsc(x.trim())+'" style="background:#262040!important;min-height:60px;font-size:16px;cursor:pointer">'+nsEsc(x.trim())+'</div>').join('')+
+    '</div><p style="opacity:.85">'+(window._cls?'Showing for Class '+window._cls+'. Tap a section above.':'Tap a section — then pick your class if asked.')+'</p>';
+  content.scrollIntoView({behavior:'smooth'});
+};
+content.addEventListener('click',e=>{
+  const st=e.target.closest('[data-sub]');if(st){showSub(window._cat,st.dataset.sub);return;}
+  const ct=e.target.closest('[data-pickclass]');if(ct){window._cls=+ct.dataset.pickclass;if(window._sub)showSub(window._cat,window._sub);else loadClass(window._cls);return;}
+  const bk=e.target.closest('[data-backcat]');if(bk){showCat(window._cat);return;}
+  const pdf=e.target.closest('[data-pdf]');if(pdf){e.preventDefault();openPdf(pdf.dataset.pdf);return;}
+});
+function nsMatch(r,cat,sub){
+  const hay=((r.subject||'')+' '+(r.title||'')+' '+(r.type||'')+' '+(r.url||'')).toLowerCase();
+  const s=sub.toLowerCase(),t=(r.type||'').toLowerCase();
+  const has=(...ws)=>ws.some(w=>hay.includes(w));
+  if(s.includes('handwritten'))return has('handwritten');
+  if(s.includes('exemplar'))return has('exemplar');
+  if(s.includes('sample paper'))return has('sample')||t==='extra_paper'||t==='test';
+  if(s.includes('previous year'))return has('previous')||t==='previous_test';
+  if(s.includes('syllabus'))return has('syllabus');
+  if(/mcq|mock|chapterwise test/.test(s))return t==='test'||t==='previous_test'||t==='extra_paper'||has('mcq','mock');
+  if(s.includes('video'))return t==='video'||has('youtube');
+  if(/^(physics|chemistry|maths|biology)$/.test(s))return has(s,s==='maths'?'mathematics':s)&&(t==='book'||t==='notes'||t==='extra_notes');
+  if(cat==='Books & Solutions'){
+    const key=s.replace(/solution|textbook/g,'').trim();
+    const toks=key.split(/\s+/).filter(w=>w.length>2);
+    return toks.length&&toks.slice(0,2).every(w=>hay.includes(w));
+  }
+  if(/revision|concept|notes|hots|value based|important question|case study|marks wise|toppers|analysis|lab manual|vocational/.test(s))
+    return t==='notes'||t==='extra_notes'||has('notes');
+  if(s.includes('solution'))return has('solution');
+  if(/ncert.*book|old books|states|school kits/.test(s))return t==='book';
+  const toks=s.split(/[^a-z]+/).filter(w=>w.length>3);
+  return toks.some(w=>hay.includes(w));
+}
+function nsRender(rows,note){
+  if(!rows.length){content.innerHTML='<h3>'+nsEsc(window._sub||'')+'</h3>'+nsCrumb()+'<p>No content uploaded yet for Class '+window._cls+' in this section.</p><button data-backcat="1" style="width:auto">← Back to sections</button>';return;}
+  const g={};rows.forEach(r=>{(g[r.subject||'General']=g[r.subject||'General']||[]).push(r);});
+  content.innerHTML='<h3>'+nsEsc(window._sub||('Class '+window._cls))+'</h3>'+nsCrumb()+
+    (note?'<p style="opacity:.85">'+nsEsc(note)+'</p>':'')+
+    '<p><b>'+rows.length+'</b> item(s) · Class '+window._cls+'</p>'+
+    Object.keys(g).sort().map(sub=>'<details style="margin:10px 0;background:#262040;border-radius:14px;padding:14px"><summary style="cursor:pointer;font-weight:800;font-size:18px">'+nsEsc(sub)+' ('+g[sub].length+')</summary>'+
+      g[sub].map(r=>{const u=nsUrl(r.url);const isPdf=u&&/\.pdf($|\?)/i.test(u);
+        const link=!u?nsEsc(r.title):isPdf?'<a href="#" data-pdf="'+nsEsc(u)+'" style="color:#b79cff">'+nsEsc(r.title)+' 📄</a>'
+        :'<a href="'+nsEsc(u)+'" target="_blank" rel="noopener" style="color:#b79cff">'+nsEsc(r.title)+'</a>';
+        return '<p style="margin:10px 0">· '+nsEsc(r.type)+' · '+link+'</p>';}).join('')+'</details>').join('')+
+    (/mcq|mock/i.test(window._sub||'')?'<button onclick="document.getElementById(\'mcq\').scrollIntoView({behavior:\'smooth\'})" style="width:auto">Open Daily Practice & MCQ Test</button> ':'')+
+    '<button data-backcat="1" style="width:auto">← Back to sections</button>';
+}
+window.showSub=async function(cat,sub){
+  window._cat=cat;window._sub=sub;
+  if(!window._cls&&typeof profile!=='undefined'&&profile&&profile.class)window._cls=profile.class;
+  if(!window._cls&&NS_DEFAULT_CLASS[cat])window._cls=NS_DEFAULT_CLASS[cat];
+  if(!window._cls){
+    content.innerHTML='<h3>'+nsEsc(sub)+'</h3>'+nsCrumb()+'<p>Pick your class first:</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">'+
+      [6,7,8,9,10,11,12].map(c=>'<div class="tile" data-pickclass="'+c+'" style="cursor:pointer">'+c+'<br><small>Class '+c+'</small></div>').join('')+'</div>';
+    content.scrollIntoView({behavior:'smooth'});return;
+  }
+  content.innerHTML='<h3>'+nsEsc(sub)+'</h3>'+nsCrumb()+'<p>Loading Class '+window._cls+' content…</p>';
+  const{data,error}=await sb.from('resources').select('*').eq('class',window._cls).order('subject').order('type').order('title');
+  if(error){content.innerHTML='<p>Could not load content: '+nsEsc(error.message)+'</p>';return;}
+  const all=data||[];
+  let rows=all.filter(r=>nsMatch(r,cat,sub)),note='';
+  if(!rows.length&&cat==='Books & Solutions'){rows=all.filter(r=>['book','notes','extra_notes'].includes((r.type||'').toLowerCase()));note='Exact "'+sub+'" not uploaded yet — showing all Class '+window._cls+' books & solutions. Teacher can publish it from the dashboard.';}
+  else if(!rows.length&&all.length){rows=all;note='Exact "'+sub+'" not uploaded yet — showing all Class '+window._cls+' content. Teacher can publish it from the dashboard.';}
+  nsRender(rows,note);
+  content.scrollIntoView({behavior:'smooth'});
+};
+/* Class tile: remember class; if a subcategory is open, reload it for the new class */
+const _origLoadClass=window.loadClass;
+window.loadClass=async function(c){
+  window._cls=c;
+  if(window._cat&&window._sub){showSub(window._cat,window._sub);return;}
+  if(window._cat){showCat(window._cat);return;}
+  const{data,error}=await sb.from('resources').select('*').eq('class',c).order('subject').order('type').order('title');
+  if(error){content.innerHTML='<p>Could not load content: '+nsEsc(error.message)+'</p>';return;}
+  window._sub=null;nsRender(data||[],'');
+};
+</script></body></html>
