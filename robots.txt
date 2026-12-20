@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://nextstep-learning-7xz.pages.dev/sitemap.xml

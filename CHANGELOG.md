@@ -1,4 +1,7 @@
 # Changelog
+## v0.7.1 - 2026-12-21
+- SEO: meta title/description/keywords, Open Graph, Twitter card, canonical https://nextstep-learning-7xz.pages.dev, robots.txt, sitemap.xml, JSON-LD EducationalOrganization + WebApplication in root index.html and app/frontend (public/ robots+sitemap) so Google can index the live page
+- Android package / APK: PWA installable from live link; PWABuilder Play package to regenerate after TypeScript cutover
 ## v0.7.0 - 2026-12-21
 - **Python + TypeScript conversion**: whole app rebuilt from single HTML file into `app/backend` (Python FastAPI API: categories, content filtering/grouping, MCQ, profile, banner, teacher publish) + `app/frontend` (TypeScript + Vite, same dark design, login code, class-only dashboard, categories/subcategories, PDF viewer, MCQ, teacher dashboard)
 - Supabase stays database + 6-digit code auth; Python API forwards the user's token so Row Level Security still applies; no service-role key used
