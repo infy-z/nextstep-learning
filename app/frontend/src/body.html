@@ -1,0 +1,137 @@
+
+<a class="skip-link signed-in-only" href="#app">Skip to content</a>
+<div class="shell">
+
+  <div id="dlBanner" class="signed-in-only">
+    <span>Download the NextStep Learning App</span>
+    <button type="button" data-action="installApp">Download / Install App</button>
+  </div>
+
+  <header class="app-head signed-in-only">
+    <img id="logoImg" alt="NextStep Learning logo" src="/icon-512.png">
+    <div>
+      <h1>NextStep Learning</h1>
+      <p>CBSE Classes 6–12 · Books · Notes · Tests · Progress</p>
+    </div>
+  </header>
+
+  <!-- Login only when signed out -->
+  <section id="auth" class="card">
+    <div class="auth-grid">
+      <div class="auth-hero">
+        <h2>Learn. Rise.<br><em>Next Step.</em></h2>
+        <p>CBSE Classes 6–12 · NCERT books, notes, tests</p>
+      </div>
+      <div class="auth-form">
+        <h3>Sign in to continue</h3>
+        <p class="muted" style="margin-bottom:16px">Students and teacher use the same login page.</p>
+        <label class="field">Gmail ID
+          <input id="email" type="email" autocomplete="email" placeholder="Your Gmail ID">
+        </label>
+        <button type="button" class="btn-block secondary" data-action="sendCode">Send sign-in code</button>
+        <label class="field">Sign-in code
+          <input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter code from email">
+        </label>
+        <button type="button" class="btn-block" data-action="verify">Sign in</button>
+        <p id="msg" role="status"></p>
+      </div>
+    </div>
+  </section>
+
+  <main id="app" class="signed-in-only">
+    <section class="card" id="profileForm" hidden>
+      <div class="card-head"><h2>Complete your profile</h2></div>
+      <div class="form-grid">
+        <label class="field">Full name<input id="pname" placeholder="Your full name"></label>
+        <label class="field">Class (6–12)<input id="pclass" type="number" min="6" max="12" placeholder="Your class"></label>
+        <label class="field full">School<input id="pschool" placeholder="Your school name"></label>
+      </div>
+      <button type="button" data-action="saveProfile">Save profile</button>
+    </section>
+
+    <section class="card">
+      <div class="notice" id="banner">Welcome to NextStep Learning!</div>
+      <div class="who-row">
+        <h3 id="who"></h3>
+        <button type="button" class="secondary small" data-action="signOut">Sign out</button>
+      </div>
+    </section>
+
+    <!-- Class tiles: first-time / no class selected / change-class only -->
+    <section class="card" id="classCard" hidden>
+      <div class="card-head"><h2>Choose your class</h2></div>
+      <div class="grid" id="classes"></div>
+    </section>
+
+    <!-- Returning student: only their class -->
+    <section class="card" id="myClassCard" hidden>
+      <div class="who-row">
+        <span class="class-chip"><span id="myClassLabel">Class</span>
+          <button type="button" class="secondary small" data-action="toggleChangeClass">Change class</button>
+        </span>
+        <span class="muted">Your books, notes &amp; tests</span>
+      </div>
+    </section>
+
+    <section class="card" id="cats" hidden>
+      <div class="card-head"><h2>Categories</h2></div>
+      <div class="grid" id="catGrid"></div>
+    </section>
+
+    <section class="card" id="contentCard" hidden>
+      <div class="card-head"><h2>Content</h2></div>
+      <input id="contentSearch" type="search" placeholder="Search books, notes, PDFs…" aria-label="Search content">
+      <div id="content"><p class="muted">Tap a category above to see its books, notes and PDFs.</p></div>
+    </section>
+
+    <section class="card" id="teacher" hidden>
+      <div class="card-head"><h2>Teacher Dashboard</h2></div>
+      <label class="field">Banner text for students<input id="btext" placeholder="Banner text for students"></label>
+      <button type="button" data-action="setBanner">Update banner</button>
+      <h3 style="margin:22px 0 12px">Publish content</h3>
+      <div class="form-grid">
+        <label class="field">Class<input id="rclass" type="number" min="6" max="12" placeholder="Class"></label>
+        <label class="field">Subject<input id="rsubject" placeholder="Subject"></label>
+        <label class="field">Title<input id="rtitle" placeholder="Title"></label>
+        <label class="field">Type
+          <select id="rtype">
+            <option value="notes">Notes</option>
+            <option value="extra_notes">Extra notes</option>
+            <option value="book">Book</option>
+            <option value="test">Test</option>
+            <option value="extra_paper">Extra paper</option>
+            <option value="previous_test">Previous test PDF</option>
+            <option value="video">Video / Live</option>
+          </select>
+        </label>
+        <label class="field full">Link<input id="rurl" placeholder="PDF / YouTube link"></label>
+      </div>
+      <button type="button" data-action="publish">Publish for students</button>
+    </section>
+
+    <section class="card" id="mcqCard">
+      <div class="card-head"><h2>Daily Practice &amp; MCQ Test</h2></div>
+      <div id="mcq"></div>
+      <button type="button" data-action="checkMcq">Check answers</button>
+      <p id="score" role="status"></p>
+    </section>
+
+    <button type="button" id="installBtn" hidden>Install NextStep Learning App</button>
+  </main>
+</div>
+
+<nav id="bottomNav" class="signed-in-only" aria-label="Main">
+  <div class="nav-inner">
+    <button type="button" aria-current="page" data-action="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Home</span></button>
+    <button type="button" data-action="scroll" data-target="contentCard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg><span>Progress</span></button>
+    <button type="button" data-action="scroll" data-target="mcqCard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg><span>Fees</span></button>
+    <button type="button" data-action="scroll" data-target="teacher"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>Dashboard</span></button>
+  </div>
+</nav>
+
+<div id="pdfViewer" hidden>
+  <button type="button" class="pdf-close" data-action="closePdf">Close</button>
+  <div id="wm"></div>
+  <iframe id="pdfFrame" title="PDF viewer"></iframe>
+</div>
+

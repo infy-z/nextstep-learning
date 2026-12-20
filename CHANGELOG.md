@@ -1,4 +1,11 @@
 # Changelog
+## v0.7.0 - 2026-12-21
+- **Python + TypeScript conversion**: whole app rebuilt from single HTML file into `app/backend` (Python FastAPI API: categories, content filtering/grouping, MCQ, profile, banner, teacher publish) + `app/frontend` (TypeScript + Vite, same dark design, login code, class-only dashboard, categories/subcategories, PDF viewer, MCQ, teacher dashboard)
+- Supabase stays database + 6-digit code auth; Python API forwards the user's token so Row Level Security still applies; no service-role key used
+- Frontend works with or without the Python API deployed (VITE_API_URL), so migration cannot break students; old root index.html v0.6.0 stays live until the new build is verified on the live link
+- Verified: backend 6/6 pytest passing, uvicorn /health + /api/categories live-checked, TypeScript `npm run build` succeeds
+- Deploy: frontend Cloudflare Pages (app/frontend, dist), Python API Render free (render.yaml included) / Railway / Fly.io
+- Android package / APK: PWA installable from live link; PWABuilder Play package generated earlier, regenerate from new frontend URL after cutover for Play Store later
 ## v0.6.0 - 2026-12-21
 - Design-skills pass: installed + applied jakubkrehel better-*, ui-ux-pro-max, oil-ui/oil-ux, impeccable, taste-skill, anthropics frontend-design (audit in DESIGN-SKILLS.md); Md dark indigo/violet + cream + Fraunces/Inter identity kept
 - Removed side-stripe category borders, glyph chevron/close, gradient washes, italic accent word, all-caps labels; solid surfaces, drawn chevron, SVG bottom-nav icons, sentence-case pills
