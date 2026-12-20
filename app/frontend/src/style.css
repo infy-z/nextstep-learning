@@ -187,3 +187,25 @@ button.link-btn{width:100%;background:none;border:0;font-weight:600;text-align:l
   .card,.tile,.option,details.subject{border:1px solid ButtonText}
   button{border:1px solid ButtonText}
 }
+
+/* Progress + Fees v0.8.0 */
+.bar{height:14px;background:var(--surface-3);border:1px solid var(--border);border-radius:999px;overflow:hidden;margin:0 0 10px}
+.bar-fill{height:100%;width:0;background:var(--ok);border-radius:999px;transition:width .3s var(--ease-out)}
+.bar.small{height:9px;margin:6px 0 0}
+.subject-progress{margin:0 0 10px}
+.subject-progress summary .sp-meta{color:var(--muted);font-size:13px;font-weight:700}
+.chapter-row{display:flex;align-items:center;gap:12px;padding:11px 10px;min-height:48px;border-radius:var(--radius-sm);cursor:pointer;font-weight:600}
+.chapter-row:hover{background:var(--surface-3)}
+.chapter-row input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;flex:0 0 auto;accent-color:var(--ok)}
+.chapter-row.done .link-title{color:var(--muted);text-decoration:line-through}
+.fee-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-md);padding:14px 16px;margin:0 0 10px}
+.fee-main{flex:1 1 220px;min-width:0}
+.fee-title{font-weight:800}
+.fee-amount{font-weight:800;font-variant-numeric:tabular-nums}
+.badge{font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;border:1px solid var(--border)}
+.badge.paid{color:#06281c;background:var(--ok);border-color:var(--ok)}
+.badge.due{color:#2b0a0c;background:var(--danger);border-color:var(--danger)}
+.fee-edit{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fee-edit input[type=number]{width:120px;min-height:44px;margin:0}
+.fee-edit label{display:flex;gap:6px;align-items:center;font-weight:700;font-size:14px}
+.fee-edit input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--ok)}

@@ -30,7 +30,7 @@ ORIGINS = [o.strip() for o in os.environ.get(
     "https://nextstep-learning-7xz.pages.dev,http://localhost:5173,"
     "http://127.0.0.1:5173").split(",") if o.strip()]
 
-app = FastAPI(title="NextStep Learning API", version="0.7.2")
+app = FastAPI(title="NextStep Learning API", version="0.8.0")
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINS,
                    allow_methods=["*"], allow_headers=["*"])
 
@@ -156,7 +156,7 @@ def prepare(rows: list) -> list:
 # ---------- public / structure ----------
 @app.get("/health")
 def health():
-    return {"ok": True, "app": "nextstep-learning", "version": "0.7.2"}
+    return {"ok": True, "app": "nextstep-learning", "version": "0.8.0"}
 
 
 @app.get("/api/categories")
@@ -275,3 +275,134 @@ async def publish(body: PublishIn,
                           "url": body.url.strip()},
                     headers={"Prefer": "return=representation"})
     return {"ok": True, "item": rows[0] if rows else None}
+
+
+# ---------- Progress + Fees v0.8.0 (RLS decides: own progress,
+# student sees only fees linked to their Gmail, teacher manages fees) ----------
+class ProgressIn(BaseModel):
+    class_: int = Field(..., alias="class", ge=6, le=12)
+    subject: str = Field(..., min_length=1, max_length=120)
+    chapter: str = Field(..., min_length=1, max_length=160)
+    done: bool
+
+
+@app.get("/api/progress")
+async def get_progress(class_: int = Query(..., alias="class", ge=6, le=12),
+                       authorization: Optional[str] = Header(None)):
+    token = require_token(authorization)
+    user = await current_user(token)
+    rows = await sb(token, "GET",
+                    f"resources?class=eq.{class_}&type=eq.book&select=*&limit=2000")
+    chapters, seen = [], set()
+    for r in prepare(rows):
+        if r["chapter"] is None:
+            continue
+        label = f"{r['book']} · Chapter {r['chapter']}" if r["book"] else f"Chapter {r['chapter']}"
+        key = f"{r['subject_display']}|{label}"
+        if key in seen:
+            continue
+        seen.add(key)
+        chapters.append({"subject": r["subject_display"], "book": r["book"] or "",
+                         "chapter": r["chapter"], "label": label, "key": key})
+    done = await sb(token, "GET",
+                    f"progress?student_id=eq.{user['id']}&class=eq.{class_}&select=*")
+    total = len(chapters)
+    done_n = sum(1 for c in chapters
+                 if any(d.get("done") and f"{d['subject']}|{d['chapter']}" == c["key"]
+                        for d in done or []))
+    return {"class": class_, "chapters": chapters, "done": done or [],
+            "total": total, "done_count": done_n,
+            "percent": round(done_n * 100 / total) if total else 0}
+
+
+@app.put("/api/progress")
+async def put_progress(body: ProgressIn,
+                       authorization: Optional[str] = Header(None)):
+    token = require_token(authorization)
+    user = await current_user(token)
+    rows = await sb(token, "POST",
+                    "progress?on_conflict=student_id,class,subject,chapter",
+                    json={"student_id": user["id"], "class": body.class_,
+                          "subject": body.subject.strip(),
+                          "chapter": body.chapter.strip(), "done": body.done},
+                    headers={"Prefer": "resolution=merge-duplicates,return=representation"})
+    return {"ok": True, "item": rows[0] if rows else None}
+
+
+FEE_PLACEHOLDERS = [
+    {"student_name": "Adil", "month": "November", "note": None},
+    {"student_name": "Samar", "month": "November", "note": None},
+    {"student_name": "Asif", "month": "October", "note": "via Adil"},
+]
+
+
+class FeeIn(BaseModel):
+    student_name: str = Field(..., min_length=1, max_length=80)
+    student_email: Optional[str] = None
+    month: str = Field(..., min_length=1, max_length=40)
+    amount: Optional[float] = Field(None, ge=0)
+    paid: bool = False
+    note: Optional[str] = Field(None, max_length=200)
+
+
+class FeePatch(BaseModel):
+    amount: Optional[float] = Field(None, ge=0)
+    paid: Optional[bool] = None
+    student_email: Optional[str] = None
+    note: Optional[str] = Field(None, max_length=200)
+
+
+def _fee_row(body: FeeIn) -> dict:
+    email = (body.student_email or "").strip().lower() or None
+    if email and not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", email):
+        raise HTTPException(400, "Student Gmail looks invalid")
+    return {"student_name": body.student_name.strip(), "student_email": email,
+            "month": body.month.strip(), "amount": body.amount,
+            "paid": body.paid, "note": body.note}
+
+
+@app.get("/api/fees")
+async def get_fees(authorization: Optional[str] = Header(None)):
+    token = require_token(authorization)
+    user = await current_user(token)
+    # RLS: teacher sees all; student only rows with their student_email.
+    try:
+        rows = await sb(token, "GET", "fees?select=*&order=created_at.asc")
+    except HTTPException as e:
+        if "student_email" in str(e.detail):
+            rows = []
+        else:
+            raise
+    fees = rows or []
+    due = [f for f in fees if not f.get("paid")]
+    return {"fees": fees, "due_count": len(due),
+            "due_amount": sum(float(f["amount"]) for f in due if f.get("amount"))}
+
+
+@app.post("/api/fees")
+async def post_fee(body: FeeIn, authorization: Optional[str] = Header(None)):
+    token = require_token(authorization)  # RLS: teacher only can insert
+    rows = await sb(token, "POST", "fees", json=_fee_row(body),
+                    headers={"Prefer": "return=representation"})
+    return {"ok": True, "item": rows[0] if rows else None}
+
+
+@app.patch("/api/fees/{fee_id}")
+async def patch_fee(fee_id: int, body: FeePatch,
+                    authorization: Optional[str] = Header(None)):
+    token = require_token(authorization)
+    patch = {k: v for k, v in body.model_dump().items() if v is not None}
+    if "amount" in body.model_fields_set:
+        patch["amount"] = body.amount  # allow clearing amount to null
+    if not patch:
+        raise HTTPException(400, "Nothing to save")
+    rows = await sb(token, "PATCH", f"fees?id=eq.{fee_id}", json=patch,
+                    headers={"Prefer": "return=representation"})
+    return {"ok": True, "item": rows[0] if rows else None}
+
+
+@app.delete("/api/fees/{fee_id}")
+async def delete_fee(fee_id: int, authorization: Optional[str] = Header(None)):
+    token = require_token(authorization)
+    await sb(token, "DELETE", f"fees?id=eq.{fee_id}")
+    return {"ok": True}

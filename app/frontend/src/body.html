@@ -118,12 +118,29 @@
     </section>
 
     <section class="card" id="progressCard">
-      <div class="card-head"><h2>Progress</h2></div>
-      <p class="muted">Attempt the Daily Practice &amp; MCQ test above and open your class categories to study chapter by chapter. Chapter completion tracking is coming next.</p>
+      <div class="card-head"><h2>Progress</h2><span class="count-pill" id="progressPct"></span></div>
+      <div class="bar" role="progressbar" aria-label="Overall chapter progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBarWrap"><div class="bar-fill" id="progressBarFill"></div></div>
+      <p class="muted" id="progressSummary">Loading your chapters…</p>
+      <div id="progressList"></div>
     </section>
     <section class="card" id="feesCard">
-      <div class="card-head"><h2>Fees</h2></div>
-      <p class="muted">Fee reminders are sent by your teacher. If a fee is due, please clear it with Md sir directly.</p>
+      <div class="card-head"><h2>Fees</h2><span class="count-pill" id="feesDue"></span></div>
+      <div id="feesList"><p class="muted">Loading fees…</p></div>
+      <div id="teacherFees" hidden>
+        <h3 style="margin:22px 0 12px">Manage fees (teacher)</h3>
+        <div class="form-grid">
+          <label class="field">Student name<input id="feeName" placeholder="Student name"></label>
+          <label class="field">Student Gmail (links fee to student login)<input id="feeEmail" type="email" placeholder="student@gmail.com"></label>
+          <label class="field">Month<input id="feeMonth" placeholder="e.g. November 2026"></label>
+          <label class="field">Amount ₹<input id="feeAmount" type="number" min="0" placeholder="Amount (can set later)"></label>
+          <label class="field full">Note<input id="feeNote" placeholder="e.g. via Adil"></label>
+        </div>
+        <div class="content-actions">
+          <button type="button" data-action="addFee">Add fee record</button>
+          <button type="button" class="secondary" data-action="seedFees">Add Adil / Samar / Asif placeholders</button>
+        </div>
+        <p class="muted" style="margin-top:10px">Amounts are editable below. A student sees a fee only when their Gmail is filled here.</p>
+      </div>
     </section>
     <button type="button" id="installBtn" hidden>Install NextStep Learning App</button>
   </main>

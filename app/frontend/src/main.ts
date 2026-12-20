@@ -1,4 +1,4 @@
-/* NextStep Learning v0.7.2 — TypeScript frontend (Vite).
+/* NextStep Learning v0.8.0 — TypeScript frontend (Vite).
    Python FastAPI backend in ../backend serves categories/content/MCQ and
    teacher actions. Until VITE_API_URL is set, the same features run
    directly against Supabase, so the app never breaks during migration.
@@ -8,7 +8,7 @@ import './style.css';
 import bodyHtml from './body.html?raw';
 import data from './data.json';
 
-export const NS_VERSION = '0.7.2';
+export const NS_VERSION = '0.8.0';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
   ?? 'https://nqqrtyadtqsltsokiajr.supabase.co';
@@ -175,6 +175,7 @@ async function pickClass(c: number) {
     if (profile) profile.class = c;
   }
   applyClassLayout();
+  loadProgress();
   if (currentCat) showCat(currentCat);
 }
 
@@ -257,6 +258,201 @@ async function showSub(cat: string, sub: string) {
   $('contentCard').scrollIntoView({ behavior: 'smooth' });
 }
 
+
+/* ---------- Progress (chapter mark-done + bars) ---------- */
+type Chapter = { subject: string; book: string; chapter: number; label: string; key: string };
+let progressDone = new Set<string>();
+const progKey = (subject: string, chapter: string) => `${subject}|${chapter}`;
+
+async function loadProgress() {
+  const list = $('progressList');
+  if (!me || !currentClass) { $('progressSummary').textContent = 'Choose your class to track chapters.'; return; }
+  try {
+    let chapters: Chapter[] = [];
+    let doneRows: any[] = [];
+    if (API) {
+      const d = await api(`/api/progress?class=${currentClass}`);
+      chapters = d.chapters; doneRows = d.done;
+    } else {
+      const [{ data: rows, error }, { data: prog, error: pErr }] = await Promise.all([
+        sb.from('resources').select('*').eq('class', currentClass).eq('type', 'book').limit(2000),
+        sb.from('progress').select('*').eq('student_id', me.id).eq('class', currentClass),
+      ]);
+      if (error) throw error; if (pErr) throw pErr;
+      doneRows = prog || [];
+      const seen = new Set<string>();
+      for (const r of prepare(rows as Item[])) {
+        if (r.chapter == null) continue;
+        const subject = r.subject_display || 'General';
+        const label = `${r.book ? r.book + ' · ' : ''}Chapter ${r.chapter}`;
+        const key = progKey(subject, label);
+        if (seen.has(key)) continue; seen.add(key);
+        chapters.push({ subject, book: r.book || '', chapter: r.chapter, label, key });
+      }
+    }
+    progressDone = new Set(doneRows.filter((r: any) => r.done)
+      .map((r: any) => progKey(r.subject, r.chapter)));
+    renderProgress(chapters);
+  } catch (e) {
+    list.innerHTML = `<p class="notice">Could not load progress: ${esc((e as Error).message)}</p>`;
+  }
+}
+function renderProgress(chapters: Chapter[]) {
+  const total = chapters.length;
+  const done = chapters.filter(c => progressDone.has(c.key)).length;
+  const pct = total ? Math.round(done * 100 / total) : 0;
+  $('progressPct').textContent = total ? `${done}/${total} · ${pct}%` : '';
+  ($('progressBarFill') as HTMLElement).style.width = `${pct}%`;
+  $('progressBarWrap').setAttribute('aria-valuenow', String(pct));
+  $('progressSummary').textContent = total
+    ? `Class ${currentClass}: ${done} of ${total} chapters done. Tick a chapter when you finish it.`
+    : `No book chapters found for Class ${currentClass} yet.`;
+  const bySubject = new Map<string, Chapter[]>();
+  for (const c of chapters) bySubject.set(c.subject, [...(bySubject.get(c.subject) || []), c]);
+  $('progressList').innerHTML = [...bySubject.keys()].sort().map(subject => {
+    const items = bySubject.get(subject)!;
+    const d = items.filter(c => progressDone.has(c.key)).length;
+    const p = items.length ? Math.round(d * 100 / items.length) : 0;
+    return `<details class="subject subject-progress"><summary><span>${esc(subject)}</span>
+      <span class="sp-meta">${d}/${items.length} · ${p}%</span></summary>
+      <div style="padding:0 16px"><div class="bar small"><div class="bar-fill" style="width:${p}%"></div></div></div>
+      <ul class="link-list">${items.map(c => {
+        const isDone = progressDone.has(c.key);
+        return `<li><label class="chapter-row${isDone ? ' done' : ''}">
+          <input type="checkbox" data-progress data-subject="${esc(c.subject)}" data-chapter="${esc(c.label)}" ${isDone ? 'checked' : ''}>
+          <span class="link-title">${esc(c.label)}</span>${isDone ? '<span class="pill">Done</span>' : ''}</label></li>`;
+      }).join('')}</ul></details>`;
+  }).join('');
+}
+async function toggleProgress(subject: string, chapter: string, done: boolean) {
+  if (!me || !currentClass) return;
+  const key = progKey(subject, chapter);
+  done ? progressDone.add(key) : progressDone.delete(key);
+  try {
+    if (API) await api('/api/progress', { method: 'PUT',
+      body: JSON.stringify({ class: currentClass, subject, chapter, done }) });
+    else {
+      const { error } = await sb.from('progress').upsert(
+        { student_id: me.id, class: currentClass, subject, chapter, done },
+        { onConflict: 'student_id,class,subject,chapter' });
+      if (error) throw error;
+    }
+    loadProgress();
+  } catch (e) { alert((e as Error).message); loadProgress(); }
+}
+
+/* ---------- Fees (student: own only via RLS; teacher: manage) ---------- */
+type Fee = { id: number; student_name: string; student_email?: string | null;
+             month: string; amount: number | null; paid: boolean; note?: string | null };
+const FEE_PLACEHOLDERS = [
+  { student_name: 'Adil', month: 'November', note: '' },
+  { student_name: 'Samar', month: 'November', note: '' },
+  { student_name: 'Asif', month: 'October', note: 'via Adil' },
+];
+const inr = (n: number | null | undefined) =>
+  n == null ? 'Amount to be set' : `₹${Number(n).toLocaleString('en-IN')}`;
+
+async function fetchFees(): Promise<Fee[]> {
+  if (API) return (await api('/api/fees')).fees;
+  if (isTeacher()) {
+    const { data, error } = await sb.from('fees').select('*')
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+    return data as Fee[];
+  }
+  // Student: RLS returns only rows linked to their Gmail (student_email).
+  const email = (me?.email || '').toLowerCase();
+  const { data, error } = await sb.from('fees').select('*')
+    .ilike('student_email', email).order('created_at', { ascending: true });
+  if (error) return [];  // migration not run yet: show honest empty state
+  return data as Fee[];
+}
+async function loadFees() {
+  $('teacherFees').hidden = !isTeacher();
+  try {
+    const fees = await fetchFees();
+    const due = fees.filter(f => !f.paid);
+    const dueAmt = due.reduce((a, f) => a + (Number(f.amount) || 0), 0);
+    $('feesDue').textContent = fees.length
+      ? (due.length ? `${due.length} due${dueAmt ? ' · ' + inr(dueAmt) : ''}` : 'All paid') : '';
+    if (!fees.length) {
+      $('feesList').innerHTML = isTeacher()
+        ? '<p class="muted">No fee records yet. Add one below, or tap “Add Adil / Samar / Asif placeholders”.</p>'
+        : '<p class="muted">No fee record is linked to your Gmail yet. If a fee is due, please clear it with Md sir directly — he can link it here.</p>';
+      return;
+    }
+    $('feesList').innerHTML = fees.map(f => `
+      <div class="fee-row">
+        <div class="fee-main">
+          <div class="fee-title">${esc(isTeacher() ? f.student_name + ' · ' : '')}${esc(f.month)} fee</div>
+          <div class="muted">${esc(f.note || '')}${isTeacher() && f.student_email ? ' · ' + esc(f.student_email) : ''}${isTeacher() && !f.student_email ? ' · Gmail not linked (student cannot see yet)' : ''}</div>
+        </div>
+        <span class="fee-amount">${inr(f.amount)}</span>
+        <span class="badge ${f.paid ? 'paid' : 'due'}">${f.paid ? 'Paid' : 'Due'}</span>
+        ${isTeacher() ? `<span class="fee-edit">
+          <input type="number" min="0" placeholder="₹ amount" value="${f.amount ?? ''}" data-fee-amount="${f.id}" aria-label="Amount for ${esc(f.student_name)}">
+          <label><input type="checkbox" data-fee-paid="${f.id}" ${f.paid ? 'checked' : ''}> Paid</label>
+          <button type="button" class="secondary small" data-fee-save="${f.id}">Save</button>
+          <button type="button" class="secondary small" data-fee-delete="${f.id}">Delete</button>
+        </span>` : ''}
+      </div>`).join('');
+  } catch (e) {
+    $('feesList').innerHTML = `<p class="notice">Could not load fees: ${esc((e as Error).message)}</p>`;
+  }
+}
+async function insertFee(row: Record<string, unknown>) {
+  if (API) { await api('/api/fees', { method: 'POST', body: JSON.stringify(row) }); return; }
+  let { error } = await sb.from('fees').insert(row);
+  if (error && /student_email/.test(error.message)) {  // pre-migration DB
+    const { student_email, ...rest } = row as any;
+    ({ error } = await sb.from('fees').insert(rest));
+  }
+  if (error) throw error;
+}
+async function addFee() {
+  const name = ($('feeName') as HTMLInputElement).value.trim();
+  const month = ($('feeMonth') as HTMLInputElement).value.trim();
+  if (!name || !month) return alert('Fill student name and month');
+  const amt = ($('feeAmount') as HTMLInputElement).value;
+  try {
+    await insertFee({ student_name: name, month,
+      student_email: ($('feeEmail') as HTMLInputElement).value.trim().toLowerCase() || null,
+      amount: amt === '' ? null : Number(amt),
+      note: ($('feeNote') as HTMLInputElement).value.trim() || null, paid: false });
+    loadFees();
+  } catch (e) { alert((e as Error).message); }
+}
+async function seedFees() {
+  try {
+    const existing = await fetchFees();
+    for (const ph of FEE_PLACEHOLDERS) {
+      if (existing.some(f => f.student_name === ph.student_name && f.month === ph.month)) continue;
+      await insertFee({ ...ph, student_email: null, amount: null, paid: false });
+    }
+    loadFees();
+  } catch (e) { alert((e as Error).message); }
+}
+async function saveFee(id: number) {
+  const amt = document.querySelector<HTMLInputElement>(`[data-fee-amount="${id}"]`)!.value;
+  const paid = document.querySelector<HTMLInputElement>(`[data-fee-paid="${id}"]`)!.checked;
+  const patch = { amount: amt === '' ? null : Number(amt), paid };
+  try {
+    if (API) await api(`/api/fees/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+    else { const { error } = await sb.from('fees').update(patch).eq('id', id);
+           if (error) throw error; }
+    loadFees();
+  } catch (e) { alert((e as Error).message); }
+}
+async function deleteFee(id: number) {
+  if (!confirm('Delete this fee record?')) return;
+  try {
+    if (API) await api(`/api/fees/${id}`, { method: 'DELETE' });
+    else { const { error } = await sb.from('fees').delete().eq('id', id);
+           if (error) throw error; }
+    loadFees();
+  } catch (e) { alert((e as Error).message); }
+}
+
 /* ---------- teacher ---------- */
 async function setBanner() {
   const text = ($('btext') as HTMLInputElement).value.trim();
@@ -336,7 +532,7 @@ async function init() {
     api('/api/mcq').then(d => { mcqBank = d.questions; renderMcq(); }).catch(() => {});
   }
   const actions: Record<string, () => void> = {
-    sendCode, verify, signOut, saveProfile, setBanner, publish, checkMcq,
+    sendCode, verify, signOut, saveProfile, setBanner, publish, checkMcq, addFee, seedFees,
     closePdf, installApp,
     toggleChangeClass: () => { $('classCard').hidden = !$('classCard').hidden; },
     home: () => window.scrollTo({ top: 0, behavior: 'smooth' }),
@@ -356,8 +552,17 @@ async function init() {
     const sub = t.closest<HTMLElement>('[data-sub]');
     if (sub) showSub(currentCat, sub.dataset.sub!);
     if (t.closest('[data-backcat]')) showCat(currentCat);
+    const fs = t.closest<HTMLElement>('[data-fee-save]');
+    if (fs) saveFee(+fs.dataset.feeSave!);
+    const fd = t.closest<HTMLElement>('[data-fee-delete]');
+    if (fd) deleteFee(+fd.dataset.feeDelete!);
     const pdf = t.closest<HTMLElement>('[data-pdf]');
     if (pdf) openPdf(pdf.dataset.pdf!);
+  });
+  document.addEventListener('change', e => {
+    const t = e.target as HTMLInputElement;
+    if (t.matches('[data-progress]'))
+      toggleProgress(t.dataset.subject!, t.dataset.chapter!, t.checked);
   });
   $('contentSearch').addEventListener('input', e => {
     const q = (e.target as HTMLInputElement).value.trim().toLowerCase();
@@ -418,5 +623,7 @@ async function init() {
   $('profileForm').hidden = !!(profile?.name && profile?.class && profile?.school);
   $('teacher').hidden = !isTeacher();
   applyClassLayout();
+  loadProgress();
+  loadFees();
 }
 init();

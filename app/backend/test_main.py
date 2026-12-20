@@ -27,4 +27,19 @@ def test_qa_v072():
     # duplicate URL with different title dedupes to one
     dup=[dict(ex), dict(ex, title="Copy")]
     assert len(prepare(dup)) == 1
-    assert c.get("/health").json()["version"] == "0.7.2"
+    assert c.get("/health").json()["version"] == "0.8.0"
+
+
+def test_progress_fees_v080():
+    from main import FEE_PLACEHOLDERS, FeeIn, _fee_row
+    assert [(f["student_name"], f["month"]) for f in FEE_PLACEHOLDERS] == [
+        ("Adil", "November"), ("Samar", "November"), ("Asif", "October")]
+    assert FEE_PLACEHOLDERS[2]["note"] == "via Adil"
+    row = _fee_row(FeeIn(student_name=" Adil ", month="November",
+                         student_email="ADIL@Gmail.com", amount=None))
+    assert row["student_name"] == "Adil" and row["student_email"] == "adil@gmail.com"
+    assert row["amount"] is None  # amount editable later, never invented
+    assert c.get("/api/progress?class=10").status_code == 401
+    assert c.get("/api/fees").status_code == 401
+    assert c.put("/api/progress", json={"class": 10, "subject": "Maths",
+                 "chapter": "Chapter 1", "done": True}).status_code == 401

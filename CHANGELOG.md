@@ -1,4 +1,10 @@
 # Changelog
+## v0.8.0 - 2026-12-21
+- **Real Progress**: chapter list per subject/book for the student's class (from NCERT book PDFs), tick chapter done, overall + per-subject progress bars with %, saved in Supabase `progress` table (own-row RLS, teacher can read all)
+- **Real Fees**: student sees only their own fee status (Paid/Due, amount, month) linked by Gmail via new `fees.student_email` + RLS policy; teacher manages all fees in-app (add record, edit amount, mark paid, delete) with Adil November / Samar November / Asif October (via Adil) placeholders, amounts left blank/editable, never invented
+- Backend: `GET/PUT /api/progress`, `GET/POST/PATCH/DELETE /api/fees` (token forwarded, RLS decides); frontend works via API or Supabase direct
+- Database: run `migration-v0.8.0-progress-fees.sql` once in Supabase SQL Editor (adds student_email, student-own-fees policy, placeholders, school column + handwritten type fixes); safe to re-run
+- Android package / APK: PWA installable from live link; regenerate PWABuilder package from live URL for Play Store later
 ## v0.7.2 - 2026-12-21
 - QA test pass (design skills + APK-REVERSE.md): fixed class tiles missing colours/selected state, content accordion + MCQ markup not matching design system, NCERT Exemplar filter swallowed by Books/Solution, duplicate-URL dedupe, login email/6-digit validation + Enter key + resend cooldown, API-down fallback to Supabase, teacher publish validation + Handwritten notes type, PDF viewer Esc close, search hides empty subjects, empty-section state
 - Bottom nav fixed: Progress/Fees now open real sections (were scrolling to Content/MCQ), Dashboard opens teacher dashboard or student categories

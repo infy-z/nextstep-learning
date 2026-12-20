@@ -3,7 +3,7 @@
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   name text, email text, class int check (class between 6 and 12),
-  role text default 'student' check (role in ('student','teacher')),
+  role text default 'student' check (role in ('student','teacher')), school text,
   created_at timestamptz default now()
 );
 create table if not exists public.resources (
@@ -20,7 +20,7 @@ create table if not exists public.progress (
 );
 create table if not exists public.fees (
   id bigint generated always as identity primary key,
-  student_name text not null, month text not null, amount numeric,
+  student_name text not null, student_email text, month text not null, amount numeric,
   paid boolean default false, note text,
   created_at timestamptz default now()
 );
@@ -31,7 +31,7 @@ create table if not exists public.notices (
 -- Extra content sections Md asked for (safe to re-run)
 alter table public.resources drop constraint if exists resources_type_check;
 alter table public.resources add constraint resources_type_check
-  check (type in ('book','notes','extra_notes','test','extra_paper','previous_test','video'));
+  check (type in ('book','notes','extra_notes','test','extra_paper','previous_test','handwritten','video'));
 
 alter table public.profiles enable row level security;
 alter table public.resources enable row level security;
@@ -46,7 +46,7 @@ $$ select exists (select 1 from public.profiles where id = auth.uid() and role =
 
 -- A student must never promote themselves: they may edit name/class only.
 revoke update on public.profiles from authenticated;
-grant update (name, class) on public.profiles to authenticated;
+grant update (name, class, school) on public.profiles to authenticated;
 
 drop policy if exists "read resources" on public.resources;
 drop policy if exists "teacher writes resources" on public.resources;
@@ -59,6 +59,8 @@ drop policy if exists "update own profile" on public.profiles;
 drop policy if exists "own progress" on public.progress;
 drop policy if exists "teacher reads progress" on public.progress;
 drop policy if exists "teacher only fees" on public.fees;
+drop policy if exists "teacher manages fees" on public.fees;
+drop policy if exists "student reads own fees" on public.fees;
 
 -- Content: signed-in students read, only the teacher publishes
 create policy "read resources" on public.resources
@@ -84,9 +86,13 @@ create policy "own progress" on public.progress
 create policy "teacher reads progress" on public.progress
   for select to authenticated using (public.is_teacher());
 
--- Fees: teacher only for now (students get reminders, not this table)
-create policy "teacher only fees" on public.fees
+-- Fees: teacher manages all; student reads ONLY rows linked to their Gmail
+create policy "teacher manages fees" on public.fees
   for all to authenticated using (public.is_teacher()) with check (public.is_teacher());
+create policy "student reads own fees" on public.fees
+  for select to authenticated
+  using (student_email is not null
+         and lower(student_email) = lower(coalesce(auth.jwt() ->> 'email', '')));
 
 -- After running this once: sign in as Md, then in the SQL editor promote
 -- that one account by its auth id (never by the profile email column,
